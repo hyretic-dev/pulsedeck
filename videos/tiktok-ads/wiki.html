@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>PulseDeck TikTok-Ad 2: Wo ist der Schlüssel?</title>
+    <link rel="stylesheet" href="assets/ads.css" />
+    <style>
+      #key-big { left: 200px; top: 760px; width: 640px; height: 300px; stroke-width: 9; }
+      #key-q { left: 800px; top: 600px; width: 160px; height: 250px; stroke-width: 9; }
+      #hook-phone { left: 270px; top: 600px; }
+      #h2 { }
+      #wiki { top: 580px; }
+      #d1 { font-size: 84px; }
+      #four-head .hl { font-size: 88px; }
+      #door { position: absolute; left: 300px; top: 640px; width: 480px; height: 760px; }
+      #door-frame { left: 0; top: 0; width: 480px; height: 760px; stroke-width: 6; }
+      #light { position: absolute; left: 20px; top: 20px; width: 440px; height: 720px; background: radial-gradient(ellipse at 40% 45%, rgba(255, 170, 120, 0.55), rgba(255, 80, 60, 0.18) 55%, transparent 80%); opacity: 0; }
+      #leaf { position: absolute; left: 40px; top: 40px; width: 400px; height: 700px; }
+      #leaf-svg { left: 0; top: 0; width: 400px; height: 700px; stroke-width: 6; }
+      #key-small { left: 40px; top: 290px; width: 300px; height: 120px; stroke-width: 7; transform-origin: 100% 50%; }
+    </style>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/vendor/CustomEase.min.js"></script>
+    <script src="assets/vendor/DrawSVGPlugin.min.js"></script>
+    <script src="assets/cues.js"></script>
+    <script src="assets/ads.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="wiki" data-start="0" data-width="1080" data-height="1920" data-duration="22.1068">
+      <!-- 1 Hook: Wo ist eigentlich der Schlüssel? -->
+      <section id="s-hook" class="clip scene" data-start="0" data-duration="5.9" data-track-index="1">
+        <div id="hook-cam" class="cam">
+          <div class="head" id="hook-head">
+            <div class="kicker"><i class="pi pi-key"></i>Tag 1 als neuer Vorstand</div>
+            <div class="hl display m" id="h1">Wo ist eigentlich der <span class="red">Schlüssel?</span></div>
+            <div class="hl display m" id="h2">Steht irgendwo im Chat. <span class="red">Oder nirgends.</span></div>
+          </div>
+          <svg id="key-big" class="sketch s-red" viewBox="0 0 640 300">
+            <circle cx="110" cy="150" r="80" /><circle cx="110" cy="150" r="26" />
+            <path d="M190 150 L610 150" /><path d="M520 150 L520 206 L552 206 L552 176" /><path d="M586 150 L586 218" />
+          </svg>
+          <svg id="key-q" class="sketch s-white" viewBox="0 0 160 250">
+            <path d="M28 74 C 26 22, 132 8, 134 72 C 136 124, 82 122, 80 172" /><circle cx="80" cy="222" r="7" />
+          </svg>
+          <div id="hook-phone" class="phone">
+            <div class="phone-screen">
+              <div class="phone-notch"></div>
+              <div class="search-bar">
+                <div class="search-field"><i class="pi pi-search"></i><span class="typed" id="q-typed">Schlüssel</span><span class="caret" id="q-caret"></span></div>
+                <div class="search-cancel">Abbrechen</div>
+              </div>
+              <div class="chat-body">
+                <div class="hits-label" id="hits-label">Nachrichten in „Vereinschat TSV“</div>
+                <div class="hit"><div class="ha" style="background: #db2777">JW</div><div class="hm"><div class="hn">Jens<span>12.03.22</span></div><p><mark>Schlüssel</mark> liegt bei Uwe</p></div></div>
+                <div class="hit"><div class="ha" style="background: #ea580c">UK</div><div class="hm"><div class="hn">Uwe<span>04.09.23</span></div><p>Hab den <mark>Schlüssel</mark> an Petra gegeben</p></div></div>
+                <div class="hit"><div class="ha" style="background: #ca8a04">PR</div><div class="hm"><div class="hn">Petra<span>17.06.24</span></div><p>Welchen <mark>Schlüssel</mark>? 🤔</p></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 Wendepunkt -->
+      <section id="s-turn" class="clip scene" data-start="4.9" data-duration="2.8" data-track-index="2" data-sub="Ab jetzt steht’s im Wiki."></section>
+
+      <!-- 3 Wiki: Artikel, Kategorien, Sichtbarkeit je Rolle -->
+      <section id="s-demo" class="clip scene" data-start="7.0" data-duration="7.8" data-track-index="1">
+        <div id="demo-cam" class="cam">
+          <div class="head" id="demo-head">
+            <div class="kicker"><i class="pi pi-book"></i>Wiki &amp; Wissen</div>
+            <div class="hl display" id="d1">Abläufe, Schlüssel, Satzung: <span class="red">alles im Wiki.</span></div>
+            <div class="hl display m" id="d2">Ihr legt fest, <span class="red">wer was sieht.</span></div>
+          </div>
+          <div id="wiki" class="card wiki">
+            <div class="wiki-h"><i class="pi pi-book"></i><b>Wiki</b><div class="srch"><i class="pi pi-search"></i>Suchen...</div></div>
+            <div class="cats">
+              <div class="cat" id="cat-1"><i class="pi pi-home"></i>Vereinsheim</div>
+              <div class="cat"><i class="pi pi-cog"></i>Abläufe</div>
+              <div class="cat"><i class="pi pi-book"></i>Satzung &amp; Ordnungen</div>
+            </div>
+            <div class="art" id="art">
+              <h6>Schlüssel &amp; Zugang</h6>
+              <div class="meta"><em>Vereinsheim</em><span>Katrin Vogel</span><span class="pub"><i class="pi pi-check-circle"></i>Veröffentlicht</span></div>
+              <div class="vis" id="vis">
+                <label>Sichtbarkeit</label>
+                <div class="sel" id="sel">
+                  <span class="v a"><i class="pi pi-users"></i>Nur Mitglieder</span>
+                  <span class="v b"><i class="pi pi-lock"></i>Nur Vorstand</span>
+                  <i class="pi pi-angle-down"></i>
+                </div>
+                <div class="menu" id="menu">
+                  <div>Öffentlich (Alle)</div>
+                  <div>Nur Mitglieder</div>
+                  <div class="opt-v" id="opt-v">Nur Vorstand</div>
+                  <div>Nur Admin</div>
+                </div>
+              </div>
+              <div class="sec" id="sec-1"><b>Wer hat einen Schlüssel?</b><p>Platzwart, 1. Vorsitz und Kassenwart</p></div>
+              <div class="sec" id="sec-2"><b>Ersatzschlüssel</b><p>Im Schlüsselkasten der Geschäftsstelle</p></div>
+              <div class="sec" id="sec-3"><b>Beim Vorstandswechsel</b><p>Schlüssel übergeben und hier eintragen</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Wissen bleibt: die Tür geht auf -->
+      <section id="s-four" class="clip scene" data-start="14.2" data-duration="3.8" data-track-index="2">
+        <div id="four-cam" class="cam">
+          <div class="head" id="four-head">
+            <div class="kicker"><i class="pi pi-key"></i>Wissen, das bleibt</div>
+            <div class="hl display" id="c1">So überlebt euer Wissen <span class="red">jeden Vorstandswechsel.</span></div>
+          </div>
+          <div id="door">
+            <div id="light"></div>
+            <svg id="door-frame" class="sketch s-white" viewBox="0 0 480 760"><path d="M20 740 L20 20 L460 20 L460 740" /><path d="M-90 740 L570 740" /></svg>
+            <div id="leaf">
+              <svg id="leaf-svg" class="sketch s-faint" viewBox="0 0 400 700">
+                <path d="M0 0 L400 0 L400 700 L0 700 Z" style="stroke: rgba(255,255,255,0.7)" />
+                <path d="M50 50 L350 50 L350 300 L50 300 Z" /><path d="M50 380 L350 380 L350 650 L50 650 Z" />
+                <circle cx="340" cy="350" r="16" style="stroke: rgba(255,255,255,0.8)" />
+              </svg>
+              <svg id="key-small" class="sketch s-red" viewBox="0 0 300 120">
+                <circle cx="50" cy="60" r="38" /><circle cx="50" cy="60" r="12" /><path d="M88 60 L296 60 M240 60 L240 88 L258 88 L258 74 M276 60 L276 94" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 Abschluss -->
+      <section id="s-end" class="clip scene" data-start="17.35" data-duration="4.7568" data-track-index="1" data-l1="Schreib heute auf," data-l2="was nur du weißt."></section>
+
+      <audio id="mix" src="audio/wiki.m4a" data-start="0" data-duration="22.1068" data-track-index="10" data-volume="1"></audio>
+    </div>
+    <script>
+      document.fonts.ready.then(() => {
+        const A = window.Ads;
+        const { t, $, $$ } = A;
+        const K = A.Q.ads.wiki;
+        const C = A.C;
+        A.mount();
+        const m = A.measure(() => ({
+          sel: A.offsetIn($('#sel'), $('#demo-cam')),
+          opt: A.offsetIn($('#opt-v'), $('#demo-cam')),
+        }));
+        const tl = A.timeline();
+
+        // ---------- 1 Hook ----------
+        A.words(tl, '#h1', 0.02);
+        tl.fromTo('#key-big > *', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.45, stagger: 0.08, ease: 'power2.out' }, 0);
+        tl.fromTo('#key-big', { rotation: -8, scale: 0.92 }, { rotation: 4, scale: 1, duration: t(K.phone), ease: 'sine.inOut' }, 0);
+        tl.fromTo('#key-q > *', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.45, stagger: 0.25, ease: 'power2.out' }, t(K.q));
+        tl.fromTo('#key-q', { scale: 1.3, rotation: 12 }, { scale: 1, rotation: 0, duration: 0.5, ease: 'back.out(2)' }, t(K.q));
+        tl.to(['#key-big', '#key-q'], { opacity: 0, scale: 0.7, y: -120, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, t(K.phone) - 0.35);
+        tl.fromTo('#hook-phone', { y: 1400, rotation: 6 }, { y: 0, rotation: 0, duration: 0.75, ease: 'expo.out' }, t(K.phone));
+        const typedEnd = A.type(tl, $('#q-typed'), t(K.type), 0.07);
+        tl.fromTo('#q-caret', { opacity: 1 }, { opacity: 0, duration: 0.01, repeat: 9, yoyo: true, repeatDelay: 0.26, ease: 'none' }, typedEnd + 0.1);
+        tl.fromTo('#hits-label', { opacity: 0 }, { opacity: 1, duration: 0.3 }, t(K.res[0]) - 0.2);
+        $$('#hook-phone .hit').forEach((h, i) => {
+          tl.fromTo(h, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, t(K.res[i]));
+        });
+        A.out(tl, '#h1', t(K.h2) - 0.3);
+        A.words(tl, '#h2', t(K.h2), 0, 4);
+        A.words(tl, '#h2', t(K.h2b), 4);
+        tl.to('#hook-cam', { x: 7, y: -5, rotation: 0.35, duration: 0.05, repeat: 7, yoyo: true, ease: 'none' }, t(K.h2b));
+        tl.fromTo('#hook-cam', { scale: 1 }, { scale: 1.06, duration: t(C.implode), ease: 'sine.in' }, 0);
+
+        // ---------- 2 Wendepunkt ----------
+        A.turnScene(tl, K.scribble, ['#hook-head', '#hook-phone']);
+
+        // ---------- 3 Wiki ----------
+        const tD = t(K.d1);
+        A.kicker(tl, '#demo-head .kicker', tD - 0.1);
+        A.words(tl, '#d1', tD, 0, 3);
+        tl.fromTo('#wiki', { y: 90, opacity: 0, rotationX: 18, transformPerspective: 1800, transformOrigin: '50% 0%' }, { y: 0, opacity: 1, rotationX: 0, duration: 0.75, ease: 'expo.out' }, tD + 0.1);
+        tl.fromTo('#wiki .cat', { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.08 }, tD + 0.35);
+        A.words(tl, '#d1', t(K.d1b), 3);
+        tl.to('#cat-1', { backgroundColor: '#ff0000', borderColor: '#ff0000', color: '#ffffff', duration: 0.2 }, t(K.art) - 0.2);
+        tl.fromTo(['#art h6', '#art .meta', '#vis'], { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.08 }, t(K.art));
+        K.lines.forEach((k, i) => {
+          tl.fromTo(`#sec-${i + 1}`, { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, t(k));
+        });
+        A.out(tl, '#d1', t(K.d2) - 0.28);
+        A.words(tl, '#d2', t(K.d2));
+        // Sichtbarkeit: Auswahl öffnen, „Nur Vorstand“ wählen
+        const T = A.touch('#s-demo');
+        A.tap(tl, T, { x: m.sel.cx, y: m.sel.cy }, t(K.open), { x: m.sel.cx + 120, y: m.sel.cy + 380 });
+        tl.to('#sel', { borderColor: '#ff5050', duration: 0.15 }, t(K.open));
+        tl.fromTo('#menu', { opacity: 0, scaleY: 0.6, y: -10 }, { opacity: 1, scaleY: 1, y: 0, duration: 0.3, ease: 'expo.out' }, t(K.open) + 0.08);
+        tl.to('#opt-v', { backgroundColor: 'rgba(255,0,0,0.16)', color: '#ff5050', duration: 0.2 }, t(K.pick) - 0.45);
+        A.tap(tl, T, { x: m.opt.cx, y: m.opt.cy }, t(K.pick));
+        tl.to('#menu', { opacity: 0, scaleY: 0.8, duration: 0.2, ease: 'power2.in' }, t(K.pick) + 0.12);
+        tl.to('#sel .v.a', { opacity: 0, duration: 0.15 }, t(K.pick) + 0.12);
+        tl.to('#sel .v.b', { opacity: 1, duration: 0.2 }, t(K.pick) + 0.2);
+        tl.to('#vis', { borderColor: 'rgba(255,0,0,0.6)', boxShadow: '0 0 0 2px rgba(255,0,0,0.35), 0 20px 60px rgba(255,0,0,0.2)', duration: 0.35 }, t(K.pick) + 0.2);
+        tl.to('#vis', { scale: 1.03, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' }, t(K.pick) + 0.22);
+        tl.fromTo('#wiki', { scale: 1 }, { scale: 1.04, y: -20, duration: 2.0, ease: 'sine.inOut' }, t(K.d2));
+
+        // ---------- 4 Die Tür geht auf ----------
+        const t4 = t(C.s4);
+        A.wipe(tl, t4 - 0.12);
+        tl.to('#demo-cam', { x: -320, opacity: 0, filter: 'blur(10px)', duration: 0.38, ease: 'power3.in' }, t4 - 0.06);
+        A.kicker(tl, '#four-head .kicker', t4 + 0.05);
+        A.words(tl, '#c1', t(K.c1), 0, 4);
+        A.words(tl, '#c1', t(K.c2), 4);
+        tl.fromTo('#door-frame path', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.7, stagger: 0.1, ease: 'power2.inOut' }, t4 + 0.05);
+        tl.fromTo('#leaf-svg > *', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.6, stagger: 0.08, ease: 'power2.inOut' }, t4 + 0.2);
+        tl.fromTo('#key-small', { x: -520, opacity: 0 }, { x: 0, opacity: 1, duration: 0.6, ease: 'power3.out' }, t(K.keyIn));
+        tl.fromTo('#key-small > *', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.5, stagger: 0.06 }, t(K.keyIn));
+        tl.to('#key-small', { scaleY: 0.22, duration: 0.3, ease: 'power2.inOut' }, t(K.turnKey));
+        tl.to('#leaf', { rotationY: 70, transformPerspective: 1300, transformOrigin: '0% 50%', duration: 0.9, ease: 'power3.inOut' }, t(K.door));
+        tl.to('#light', { opacity: 1, duration: 0.8, ease: 'power2.out' }, t(K.door) + 0.1);
+        tl.to('#door', { scale: 1.05, duration: 1.2, ease: 'sine.inOut', transformOrigin: '50% 60%' }, t(K.door));
+        tl.to('#four-cam', { scale: 0.92, opacity: 0, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, t(C.end) - 0.3);
+
+        // ---------- 5 Abschluss ----------
+        A.endScene(tl);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines['wiki'] = tl;
+        if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+      });
+    </script>
+  </body>
+</html>

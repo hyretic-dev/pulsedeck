@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>PulseDeck TikTok-Ad 1: Wer kann Samstag?</title>
+    <link rel="stylesheet" href="assets/ads.css" />
+    <style>
+      #hook-phone { left: 270px; top: 600px; }
+      #four-phone { left: 270px; top: 600px; }
+      #ev { top: 560px; }
+      #sh-a { left: 90px; top: 748px; }
+      #sh-b { left: 530px; top: 748px; }
+      #sh-c { left: 90px; top: 1034px; }
+      #sh-d { left: 530px; top: 1034px; }
+      .av.slot { position: relative; }
+      .avf { position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--card); color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+      #sh-d .gap-badge { top: -22px; }
+      #c2 { top: 166px; }
+      #chaos { position: relative; display: inline-block; color: #ff3030; }
+      #chaos svg { left: -14px; top: 30%; width: calc(100% + 28px); height: 50%; }
+    </style>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/vendor/CustomEase.min.js"></script>
+    <script src="assets/vendor/DrawSVGPlugin.min.js"></script>
+    <script src="assets/cues.js"></script>
+    <script src="assets/ads.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="helfer" data-start="0" data-width="1080" data-height="1920" data-duration="22.1068">
+      <!-- 1 Hook: Helfersuche im Vereinschat -->
+      <section id="s-hook" class="clip scene" data-start="0" data-duration="5.9" data-track-index="1">
+        <div id="hook-cam" class="cam">
+          <div class="head" id="hook-head">
+            <div class="kicker"><i class="pi pi-users"></i>Helfersuche im Vereinschat</div>
+            <div class="hl display" id="hook-h1">Wer kann Samstag?</div>
+            <div class="hl display m" id="hook-h2">Alle lesen mit. <span class="red">Keiner</span> trägt sich ein.</div>
+          </div>
+          <div id="hook-phone" class="phone">
+            <div class="phone-screen">
+              <div class="phone-notch"></div>
+              <div class="chat-head">
+                <div class="chat-ava">TSV</div>
+                <div class="chat-title"><b>Vereinschat TSV</b><span>48 Mitglieder</span></div>
+                <div class="chat-badge"><span id="hook-badge">1</span></div>
+              </div>
+              <div class="chat-body">
+                <div id="hook-list" class="chat-list">
+                  <div class="b"><span class="n" style="color: #f472b6">Jens</span>Hat wer Zeit am Samstag? 🙏</div>
+                  <div class="b"><span class="n" style="color: #60a5fa">Mia</span>Ich nicht, sry</div>
+                  <div class="b"><span class="n" style="color: #34d399">Ali</span>Wann genau?</div>
+                  <div class="b emoji">😬</div>
+                  <div class="b"><span class="n" style="color: #fbbf24">Petra</span>Wer bringt den Grill mit??</div>
+                  <div class="b me">Welchen Grill?</div>
+                  <div class="b"><span class="n" style="color: #34d399">Ali</span>Wo ist das PDF mit dem Plan?</div>
+                  <div class="b"><span class="n" style="color: #f472b6">Jens</span>Welches PDF?</div>
+                  <div class="b"><span class="n" style="color: #a78bfa">Sara</span>Alles Gute, Uwe!! 🎂</div>
+                  <div class="b"><span class="n" style="color: #fb923c">Uwe</span>Danke 🥳</div>
+                  <div class="b"><span class="n" style="color: #60a5fa">Mia</span>Wann war nochmal die Versammlung?</div>
+                  <div class="b emoji">👍</div>
+                  <div class="b"><span class="n" style="color: #fbbf24">Petra</span>Kann jemand Kasse machen?</div>
+                  <div class="b"><span class="n" style="color: #34d399">Ali</span>Bin raus</div>
+                  <div class="b"><span class="n" style="color: #a78bfa">Sara</span>📷 Foto</div>
+                  <div class="b"><span class="n" style="color: #f472b6">Jens</span>???</div>
+                  <div class="b"><span class="n" style="color: #fb923c">Uwe</span>Wer hat den Schlüssel?</div>
+                  <div class="b me">Steht doch oben</div>
+                  <div class="b"><span class="n" style="color: #60a5fa">Mia</span>Wo oben??</div>
+                  <div class="b"><span class="n" style="color: #fbbf24">Petra</span>Also wer kommt jetzt?</div>
+                  <div class="b emoji">👀</div>
+                  <div class="b"><span class="n" style="color: #34d399">Ali</span>Ich frag morgen nochmal</div>
+                </div>
+              </div>
+              <div class="chat-input"><div>Nachricht</div><i></i></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 Wendepunkt: die Chaoslinie wird zum Puls, der Puls mündet ins P der Marke -->
+      <section id="s-turn" class="clip scene" data-start="4.9" data-duration="2.8" data-track-index="2" data-sub="So geht’s einfacher."></section>
+
+      <!-- 3 Termin anlegen, Schichten festlegen, selbst eintragen -->
+      <section id="s-demo" class="clip scene" data-start="7.0" data-duration="7.8" data-track-index="1">
+        <div id="demo-cam" class="cam">
+          <div class="head" id="demo-head">
+            <div class="kicker"><i class="pi pi-check-square"></i>Termine &amp; Helferschichten</div>
+            <div class="hl display" id="d1">Termin anlegen.</div>
+            <div class="hl display m" id="d2">Schichten mit Uhrzeit und Plätzen.</div>
+            <div class="hl display m" id="d3">Jeder trägt sich <span class="red">selbst</span> ein.</div>
+            <div class="hl display m" id="d4">Lücken sieht <span class="red">jeder sofort.</span></div>
+          </div>
+
+          <div id="ev" class="card ev">
+            <div class="ev-date"><small>JUL.</small><b>10</b></div>
+            <div class="ev-main">
+              <div class="ev-t"><span class="ag">Festausschuss</span></div>
+              <div class="ev-t" style="margin-top: 8px"><b>Sommerfest 2027</b></div>
+              <div class="pills"><span class="pill"><i class="pi pi-clock"></i>10:00 - 18:00</span><span class="pill"><i class="pi pi-map-marker"></i>Sportplatz</span></div>
+            </div>
+          </div>
+
+          <div id="sh-a" class="shift" data-cap="6">
+            <div class="top"><h5>Aufbau</h5><span class="tm"><i class="pi pi-clock"></i>09:00 - 11:00</span></div>
+            <div class="bel"><span>Belegung</span><em><span class="c">0</span> / 6</em></div>
+            <div class="bar"><i></i></div>
+            <div class="avs">
+              <div class="av slot"><div class="avf" style="background: #c026d3">JW</div></div>
+              <div class="av slot"><div class="avf" style="background: #db2777">MH</div></div>
+              <div class="av slot"><div class="avf" style="background: #16a34a">TE</div></div>
+              <div class="av slot"><div class="avf" style="background: #0891b2">EY</div></div>
+              <div class="av slot"><div class="avf" style="background: #7c3aed">PR</div></div>
+              <div class="av slot"><div class="avf" style="background: #ea580c">AB</div></div>
+            </div>
+            <div class="join"><i class="pi pi-check"></i>Ich bin dabei<div class="full"><i class="pi pi-lock"></i>Schicht voll</div></div>
+          </div>
+          <div id="sh-b" class="shift" data-cap="3">
+            <div class="top"><h5>Grill</h5><span class="tm"><i class="pi pi-clock"></i>11:30 - 14:00</span></div>
+            <div class="bel"><span>Belegung</span><em><span class="c">0</span> / 3</em></div>
+            <div class="bar"><i></i></div>
+            <div class="avs">
+              <div class="av slot"><div class="avf" style="background: #2563eb">UL</div></div>
+              <div class="av slot"><div class="avf" style="background: #16a34a">PS</div></div>
+              <div class="av slot"><div class="avf" style="background: #db2777">SK</div></div>
+            </div>
+            <div class="join"><i class="pi pi-check"></i>Ich bin dabei<div class="full"><i class="pi pi-lock"></i>Schicht voll</div></div>
+          </div>
+          <div id="sh-c" class="shift" data-cap="2">
+            <div class="top"><h5>Kasse</h5><span class="tm"><i class="pi pi-clock"></i>12:00 - 15:00</span></div>
+            <div class="bel"><span>Belegung</span><em><span class="c">0</span> / 2</em></div>
+            <div class="bar"><i></i></div>
+            <div class="avs">
+              <div class="av slot"><div class="avf" style="background: #0891b2">AK</div></div>
+              <div class="av slot"><div class="avf" style="background: #dc2626">KV</div></div>
+            </div>
+            <div class="join"><i class="pi pi-check"></i>Ich bin dabei<div class="full"><i class="pi pi-lock"></i>Schicht voll</div></div>
+          </div>
+          <div id="sh-d" class="shift" data-cap="4">
+            <div class="gap-badge">2 Plätze frei</div>
+            <div class="top"><h5>Abbau</h5><span class="tm"><i class="pi pi-clock"></i>18:00 - 20:00</span></div>
+            <div class="bel"><span>Belegung</span><em><span class="c">0</span> / 4</em></div>
+            <div class="bar"><i></i></div>
+            <div class="avs">
+              <div class="av slot"><div class="avf" style="background: #7c3aed">LN</div></div>
+              <div class="av slot"><div class="avf" style="background: #ea580c">TR</div></div>
+              <div class="av slot"></div>
+              <div class="av slot"></div>
+            </div>
+            <div class="join"><i class="pi pi-check"></i>Ich bin dabei<div class="full"><i class="pi pi-lock"></i>Schicht voll</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Link in die Gruppe: Euer Chat bleibt. Das Chaos geht. -->
+      <section id="s-four" class="clip scene" data-start="14.2" data-duration="3.8" data-track-index="2">
+        <div id="four-cam" class="cam">
+          <div class="head" id="four-head">
+            <div class="kicker"><i class="pi pi-link"></i>Ein Link für alle</div>
+            <div class="hl display m" id="c1">Euer Chat bleibt.</div>
+            <div class="hl display m" id="c2">Das <span id="chaos">Chaos<svg id="strike" class="sketch" viewBox="0 0 500 120" preserveAspectRatio="none" style="stroke: #fff; stroke-width: 12"><path d="M8 74 C 110 46, 230 70, 330 50 S 450 34, 494 44" /></svg></span> geht.</div>
+          </div>
+          <div id="four-phone" class="phone">
+            <div class="phone-screen">
+              <div class="phone-notch"></div>
+              <div class="chat-head">
+                <div class="chat-ava">TSV</div>
+                <div class="chat-title"><b>Vereinschat TSV</b><span>48 Mitglieder</span></div>
+              </div>
+              <div class="chat-body">
+                <div id="four-list" class="chat-list" style="top: auto; bottom: 0">
+                  <div class="b me">Die Schichten fürs Sommerfest stehen 👇</div>
+                  <div class="b me link">
+                    <div class="lp">
+                      <div class="lp-top"><img src="assets/brand/pulsedeck-icon.svg" alt="" /><div><b>Schichten: Sommerfest 2027</b><span>Sa., 10. Juli · Sportplatz</span></div></div>
+                      <div class="lp-url">app.pulsedeck.de</div>
+                    </div>
+                  </div>
+                  <div class="b"><span class="n" style="color: #fbbf24">Petra</span>Grill übernehm ich 🔥</div>
+                  <div class="b"><span class="n" style="color: #34d399">Ali</span>Bin beim Aufbau dabei 💪</div>
+                </div>
+              </div>
+              <div class="chat-input"><div>Nachricht</div><i></i></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5 Abschluss -->
+      <section id="s-end" class="clip scene" data-start="17.35" data-duration="4.7568" data-track-index="1" data-l1="Probier’s beim" data-l2="nächsten Fest."></section>
+
+      <audio id="mix" src="audio/helfer.m4a" data-start="0" data-duration="22.1068" data-track-index="10" data-volume="1"></audio>
+    </div>
+    <script>
+      // Erst nach dem Laden der Schriften aufbauen: Messungen und Tipp-Breiten brauchen die echten Glyphen
+      document.fonts.ready.then(() => {
+        const A = window.Ads;
+        const { t, $, $$ } = A;
+        const K = A.Q.ads.helfer;
+        const C = A.C;
+        A.mount();
+        const m = A.measure(() => ({
+          bodyH: $('#hook-phone .chat-body').clientHeight,
+          bottoms: $$('#hook-list .b').map((b) => b.offsetTop + b.offsetHeight + 20),
+          joinC: A.offsetIn($('#sh-c .join'), $('#demo-cam')),
+        }));
+        const tl = A.timeline();
+
+        // ---------- 1 Hook ----------
+        tl.fromTo('#hook-phone', { y: 90, rotation: -1.5 }, { y: 0, rotation: 0, duration: 0.7, ease: 'expo.out' }, 0);
+        A.words(tl, '#hook-h1', 0.02);
+        let listY = 0;
+        $$('#hook-list .b').forEach((b, k) => {
+          const tt = t(K.bubbles[k]);
+          tl.fromTo(b, { opacity: 0, scale: 0.5, y: 24 }, { opacity: 1, scale: 1, y: 0, duration: 0.28, ease: 'back.out(2.2)', transformOrigin: b.classList.contains('me') ? '100% 100%' : '0% 100%' }, tt);
+          const target = Math.min(0, m.bodyH - m.bottoms[k]);
+          if (target < listY) {
+            tl.to('#hook-list', { y: target, duration: 0.26, ease: 'power2.out' }, tt);
+            listY = target;
+          }
+          tl.set('#hook-badge', { innerText: 1 + k * 3 }, tt);
+        });
+        A.out(tl, '#hook-h1', t(K.h2) - 0.3);
+        A.words(tl, '#hook-h2', t(K.h2), 0, 3);
+        A.words(tl, '#hook-h2', t(K.h3), 3);
+        tl.to('#hook-cam', { x: 7, y: -5, rotation: 0.35, duration: 0.05, repeat: 7, yoyo: true, ease: 'none' }, t(K.h3));
+        tl.fromTo('#hook-cam', { scale: 1 }, { scale: 1.06, duration: t(A.C.implode), ease: 'sine.in' }, 0);
+
+        // ---------- 2 Wendepunkt ----------
+        A.turnScene(tl, K.scribble, ['#hook-head', '#hook-phone']);
+
+        // ---------- 3 Demo ----------
+        const tD = t(K.d1);
+        A.kicker(tl, '#demo-head .kicker', tD - 0.1);
+        A.words(tl, '#d1', tD);
+        tl.fromTo('#ev', { y: -50, opacity: 0, scale: 0.95 }, { y: 0, opacity: 1, scale: 1, duration: 0.6, ease: 'expo.out' }, tD + 0.12);
+        A.out(tl, '#d1', t(K.d2) - 0.28);
+        A.words(tl, '#d2', t(K.d2));
+        tl.fromTo('.shift', { y: 90, opacity: 0, rotationX: 28, transformPerspective: 1600, transformOrigin: '50% 0%' }, { y: 0, opacity: 1, rotationX: 0, duration: 0.7, ease: 'expo.out', stagger: 0.1 }, t(K.d2) + 0.1);
+        tl.set('.shift .bar i', { scaleX: 0 }, 0);
+        tl.set('.avf', { scale: 0 }, 0);
+        A.out(tl, '#d2', t(K.d3) - 0.28);
+        A.words(tl, '#d3', t(K.d3));
+
+        // Mitglieder tragen sich ein; Kasse füllt der Fingertipp
+        const fill = (id, k, time) => {
+          const card = $(id);
+          const cap = parseInt(card.dataset.cap, 10);
+          tl.to($$('.avf', card)[k], { scale: 1, duration: 0.35, ease: 'back.out(2.5)' }, time);
+          tl.set($('.c', card), { innerText: k + 1 }, time);
+          tl.to($('.bar i', card), { scaleX: (k + 1) / cap, duration: 0.3, ease: 'power2.out' }, time);
+          if (k + 1 === cap) {
+            tl.to($('.bar i', card), { backgroundColor: '#f87171', duration: 0.3 }, time + 0.2);
+            tl.to($('.full', card), { opacity: 1, duration: 0.3 }, time + 0.2);
+          }
+        };
+        const t3 = t(K.d3);
+        for (let k = 0; k < 6; k++) fill('#sh-a', k, t3 + 0.05 + k * 0.19);
+        for (let k = 0; k < 3; k++) fill('#sh-b', k, t3 + 0.15 + k * 0.26);
+        fill('#sh-c', 0, t3 + 0.35);
+        fill('#sh-d', 0, t3 + 0.45);
+        fill('#sh-d', 1, t3 + 0.95);
+        const T = A.touch('#s-demo');
+        A.tap(tl, T, { x: m.joinC.cx, y: m.joinC.cy }, t(K.tap), { x: m.joinC.cx + 200, y: m.joinC.cy + 330 });
+        tl.to('#sh-c .join', { backgroundColor: '#3a0b0b', duration: 0.1 }, t(K.tap));
+        fill('#sh-c', 1, t(K.tap) + 0.06);
+        tl.to('#sh-c', { scale: 1.04, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' }, t(K.tap) + 0.1);
+
+        A.out(tl, '#d3', t(K.d4) - 0.28);
+        A.words(tl, '#d4', t(K.d4));
+        tl.to('#sh-d', { borderColor: 'rgba(255,0,0,0.7)', boxShadow: '0 0 0 2px rgba(255,0,0,0.45), 0 30px 80px rgba(255,0,0,0.22)', duration: 0.35 }, t(K.d4) + 0.05);
+        tl.fromTo('#sh-d .gap-badge', { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(2.6)' }, t(K.d4) + 0.12);
+        tl.to('#sh-d .av.slot:nth-child(3), #sh-d .av.slot:nth-child(4)', { borderColor: '#ff3030', scale: 1.12, duration: 0.18, yoyo: true, repeat: 3, ease: 'sine.inOut' }, t(K.d4) + 0.25);
+        tl.to(['#sh-a', '#sh-b', '#sh-c', '#ev'], { opacity: 0.45, duration: 0.4 }, t(K.d4) + 0.1);
+
+        // ---------- 4 Link in die Gruppe ----------
+        const t4 = t(C.s4);
+        A.wipe(tl, t4 - 0.12);
+        tl.to('#demo-cam', { x: -320, opacity: 0, filter: 'blur(10px)', duration: 0.38, ease: 'power3.in' }, t4 - 0.06);
+        A.kicker(tl, '#four-head .kicker', t4 + 0.05);
+        tl.fromTo('#four-phone', { y: 760, rotation: 7 }, { y: 0, rotation: 0, duration: 0.8, ease: 'expo.out' }, t4 + 0.05);
+        A.words(tl, '#c1', t(K.c1));
+        const fb = $$('#four-list .b');
+        [K.link - 0.4, K.link, K.r1, K.r2].forEach((k, i) => {
+          tl.fromTo(fb[i], { opacity: 0, scale: 0.55, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.34, ease: 'back.out(2)', transformOrigin: fb[i].classList.contains('me') ? '100% 100%' : '0% 100%' }, t(k));
+        });
+        A.words(tl, '#c2', t(K.c2));
+        tl.fromTo('#strike path', { drawSVG: '0% 0%' }, { drawSVG: '0% 100%', duration: 0.3, ease: 'power2.out' }, t(K.strike));
+        tl.to('#chaos .word', { opacity: 0.35, duration: 0.35 }, t(K.strike) + 0.2);
+        tl.to('#four-cam', { scale: 0.92, opacity: 0, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, t(C.end) - 0.3);
+
+        // ---------- 5 Abschluss ----------
+        A.endScene(tl);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines['helfer'] = tl;
+        if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+      });
+    </script>
+  </body>
+</html>

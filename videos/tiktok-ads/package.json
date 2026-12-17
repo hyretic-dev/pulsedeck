@@ -1,0 +1,10 @@
+{
+  "name": "pulsedeck-tiktok-ads",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bash tools/preview.sh helfer",
+    "audio": "python3 -I tools/audio.py",
+    "render": "bash tools/render.sh"
+  }
+}

@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>PulseDeck TikTok-Ad 3: Deine Nummer</title>
+    <link rel="stylesheet" href="assets/ads.css" />
+    <style>
+      #hook-phone { left: 270px; top: 600px; }
+      #you-ring { left: 6px; top: 0; width: 484px; height: 86px; stroke-width: 6; }
+      #login { top: 560px; }
+      .lg-step { overflow: hidden; }
+      #st1, #st2 { position: absolute; left: 0; right: 0; top: 0; }
+      #mail { top: 600px; }
+      #hello { top: 580px; }
+      #match { top: 744px; }
+      #termin { top: 996px; }
+      #four-head { top: 380px; }
+      #tt-1 { top: 470px; }
+      #tt-2 { top: 710px; }
+      #tt-3 { top: 950px; }
+      #tt-2 b { font-size: 44px; }
+      #d3 { font-size: 84px; }
+    </style>
+    <script src="assets/vendor/gsap.min.js"></script>
+    <script src="assets/vendor/CustomEase.min.js"></script>
+    <script src="assets/vendor/DrawSVGPlugin.min.js"></script>
+    <script src="assets/cues.js"></script>
+    <script src="assets/ads.js"></script>
+  </head>
+  <body>
+    <div id="root" data-composition-id="nummer" data-start="0" data-width="1080" data-height="1920" data-duration="22.1068">
+      <!-- 1 Hook: In der Vereinsgruppe sieht jeder jede Nummer (Nummern erfunden und unscharf) -->
+      <section id="s-hook" class="clip scene" data-start="0" data-duration="5.9" data-track-index="1">
+        <div id="hook-cam" class="cam">
+          <div class="head" id="hook-head">
+            <div class="kicker"><i class="pi pi-users"></i>Vereinschat · Gruppeninfo</div>
+            <div class="hl display m" id="h1">Jeder hier hat deine <span class="red">Handynummer.</span></div>
+            <div class="hl display m" id="h2">Auch die, die du <span class="red">nie getroffen hast.</span></div>
+          </div>
+          <div id="hook-phone" class="phone">
+            <div class="phone-screen">
+              <div class="phone-notch"></div>
+              <div class="gi-top"><div class="chat-ava">TSV</div><b>Vereinschat TSV</b><span>Gruppe · 48 Mitglieder</span></div>
+              <div class="gi-body">
+                <div class="gi-list" id="gi-list">
+                  <div class="gi-h">48 Mitglieder</div>
+                  <div class="mem"><div class="ma" style="background: #2563eb">AB</div><div><b>Anna Becker</b><span class="num">+49 17<i>0 4821 553</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #16a34a">BK</div><div><b>Ben Krüger</b><span class="num">+49 15<i>2 7730 118</i></span></div></div>
+                  <div class="mem you" id="you"><div class="ma" style="background: #dc2626">KV</div><div><b>Du</b><span class="num">+49 16<i>0 3392 870</i></span></div>
+                    <svg id="you-ring" class="sketch s-red" viewBox="0 0 484 86" preserveAspectRatio="none"><path d="M40 10 C 180 -6, 420 0, 470 22 C 492 40, 470 80, 300 84 C 160 88, 20 82, 12 50 C 6 24, 60 8, 140 6" /></svg>
+                  </div>
+                  <div class="mem"><div class="ma" style="background: #9333ea">CN</div><div><b>Carla Neumann</b><span class="num">+49 17<i>6 1209 334</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #0891b2">DY</div><div><b>Deniz Yılmaz</b><span class="num">+49 15<i>7 8841 202</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #ea580c">EH</div><div><b>Elena Hoffmann</b><span class="num">+49 17<i>1 5520 947</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #db2777">FW</div><div><b>Felix Wagner</b><span class="num">+49 16<i>3 0071 485</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #ca8a04">GA</div><div><b>Gül Arslan</b><span class="num">+49 15<i>1 6634 720</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #4f46e5">HR</div><div><b>Hannes Ritter</b><span class="num">+49 17<i>3 2298 061</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #059669">IW</div><div><b>Ines Wolf</b><span class="num">+49 15<i>9 4410 836</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #c026d3">JB</div><div><b>Jonas Brandt</b><span class="num">+49 17<i>8 9902 317</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #0d9488">KS</div><div><b>Karin Schulz</b><span class="num">+49 16<i>2 7183 549</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #b91c1c">LP</div><div><b>Lars Petersen</b><span class="num">+49 15<i>5 3326 914</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #7c3aed">ML</div><div><b>Marie Lange</b><span class="num">+49 17<i>4 6058 273</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #2563eb">NH</div><div><b>Nils Hartmann</b><span class="num">+49 15<i>0 8817 640</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #ea580c">OS</div><div><b>Olga Sommer</b><span class="num">+49 16<i>9 2234 158</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #16a34a">PR</div><div><b>Paul Richter</b><span class="num">+49 17<i>7 5501 692</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #db2777">RK</div><div><b>Rosa Klein</b><span class="num">+49 15<i>3 9970 425</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #0891b2">SM</div><div><b>Sven Möller</b><span class="num">+49 17<i>2 1146 389</i></span></div></div>
+                  <div class="mem"><div class="ma" style="background: #9333ea">TB</div><div><b>Tanja Busch</b><span class="num">+49 16<i>1 8823 507</i></span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2 Wendepunkt -->
+      <section id="s-turn" class="clip scene" data-start="4.9" data-duration="2.8" data-track-index="2" data-sub="Es geht auch ohne."></section>
+
+      <!-- 3 Anmeldung per E-Mail (app/src/app/features/auth/login.component.ts), danach das Dashboard -->
+      <section id="s-demo" class="clip scene" data-start="7.0" data-duration="7.8" data-track-index="1">
+        <div id="demo-cam" class="cam">
+          <div class="head" id="demo-head">
+            <div class="kicker"><i class="pi pi-envelope"></i>Anmeldung</div>
+            <div class="hl display" id="d1">Anmelden mit <span class="red">E-Mail.</span></div>
+            <div class="hl display s" id="d2">Keine Telefonnummer <span class="red">nötig.</span></div>
+            <div class="hl display" id="d3">Termine, Zusagen, Schichten: <span class="red">alles da.</span></div>
+          </div>
+
+          <div id="login" class="card login">
+            <div class="lg-head">
+              <div class="logo"><div class="logo-mark" data-mark></div><div class="logo-word">PulseDeck</div></div>
+              <p>Melde dich an, um fortzufahren</p>
+            </div>
+            <div class="lg-step" id="steps">
+              <div id="st1">
+                <span class="lbl">E-Mail Adresse</span>
+                <div class="inp" id="mail-inp"><i class="pi pi-envelope"></i><span class="ph" id="ph">name@beispiel.de</span><span class="typed" id="mail-typed">katrin@beispiel.de</span><span class="caret" id="mail-caret"></span></div>
+                <div class="btn" id="btn-weiter">Weiter <i class="pi pi-arrow-right"></i></div>
+              </div>
+              <div id="st2">
+                <div class="chip-mail"><div class="ci">K</div><div><b>katrin@beispiel.de</b><small>Mitglied</small></div><a>Ändern</a></div>
+                <span class="lbl">Passwort</span>
+                <div class="inp"><span style="color: #4b5563; letter-spacing: 0.1em">••••••••</span></div>
+                <div class="btn">Anmelden</div>
+                <div class="or"><span>oder</span></div>
+                <div class="btn ghost" id="btn-link"><i class="pi pi-envelope"></i>Login-Link per E-Mail</div>
+                <div class="hint">Kein Passwort? Wir senden dir einen Login-Link.</div>
+              </div>
+              <div class="sent" id="sent">
+                <div class="ring"><i class="pi pi-envelope"></i></div>
+                <h4>Link gesendet!</h4>
+                <p>Ein Login-Link wurde an<br /><b>katrin@beispiel.de</b> gesendet.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="banner" id="mail">
+            <div class="bi"><i class="pi pi-envelope"></i></div>
+            <div class="bt"><div><span>Mail</span><span>jetzt</span></div><b>PulseDeck</b><p>Dein Anmelde-Link für PulseDeck</p></div>
+          </div>
+
+          <div id="hello" class="card hello"><b>Guten Tag, Katrin!</b><span>TSV Musterstadt e. V.</span></div>
+          <div id="match" class="card match">
+            <div class="match-h"><div class="k"><i class="pi pi-bolt"></i></div><div><b>Helfer gesucht!</b><span>Offene Schichten für dich</span></div></div>
+            <div class="opp"><div class="oi"><i class="pi pi-star-fill"></i></div><div><b>Abbau · Sommerfest 2027</b><span>Sa., 10. Juli · 18:00 - 20:00</span></div><em>2 frei</em></div>
+          </div>
+          <div id="termin" class="card termin">
+            <div class="ev-date"><small>JUL.</small><b>10</b></div>
+            <div class="ev-main">
+              <div class="ev-t"><b>Sommerfest 2027</b></div>
+              <div class="pills"><span class="pill"><i class="pi pi-clock"></i>10:00</span><span class="pill"><i class="pi pi-map-marker"></i>Sportplatz</span></div>
+            </div>
+            <div class="rsvp" id="rsvp">Teilnehmen<div class="done"><i class="pi pi-check"></i>Zugesagt</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4 Vertrauen (Belege: website/src/data/vertrauen.ts) -->
+      <section id="s-four" class="clip scene" data-start="14.2" data-duration="3.8" data-track-index="2">
+        <div id="four-cam" class="cam">
+          <div class="head" id="four-head"><div class="kicker"><i class="pi pi-shield"></i>Datenschutz &amp; Sicherheit</div></div>
+          <div class="tt" id="tt-1"><div class="tt-glow"></div><div class="tt-ic"><i class="pi pi-server"></i></div><div><b>Gehostet in Deutschland</b><small>Server in Nürnberg</small></div></div>
+          <div class="tt" id="tt-2"><div class="tt-glow"></div><div class="tt-ic"><i class="pi pi-envelope"></i></div><div><b>Login ohne Telefonnummer</b><small>Anmeldung per E-Mail</small></div></div>
+          <div class="tt" id="tt-3"><div class="tt-glow"></div><div class="tt-ic"><i class="pi pi-github"></i></div><div><b>Open Source</b><small>Lizenz AGPLv3</small></div></div>
+        </div>
+      </section>
+
+      <!-- 5 Abschluss -->
+      <section id="s-end" class="clip scene" data-start="17.35" data-duration="4.7568" data-track-index="1" data-l1="Schick das" data-l2="eurem Vorstand."></section>
+
+      <audio id="mix" src="audio/nummer.m4a" data-start="0" data-duration="22.1068" data-track-index="10" data-volume="1"></audio>
+    </div>
+    <script>
+      document.fonts.ready.then(() => {
+        const A = window.Ads;
+        const { t, $, $$ } = A;
+        const K = A.Q.ads.nummer;
+        const C = A.C;
+        A.mount();
+        const cam = () => $('#demo-cam');
+        const m = A.measure(() => ({
+          bodyH: $('#hook-phone .gi-body').clientHeight,
+          listH: $('#gi-list').offsetHeight,
+          st1H: $('#st1').offsetHeight,
+          st2H: $('#st2').offsetHeight,
+          sentH: $('#sent').offsetHeight,
+          weiter: A.offsetIn($('#btn-weiter'), cam()),
+          link: A.offsetIn($('#btn-link'), cam()),
+          mail: A.offsetIn($('#mail'), cam()),
+          rsvp: A.offsetIn($('#rsvp'), cam()),
+        }));
+        const tl = A.timeline();
+
+        // ---------- 1 Hook ----------
+        tl.fromTo('#hook-phone', { y: 90, rotation: -1.5 }, { y: 0, rotation: 0, duration: 0.7, ease: 'expo.out' }, 0);
+        A.words(tl, '#h1', 0.02);
+        tl.set('#you-ring path', { drawSVG: '0% 0%' }, 0);
+        tl.fromTo('#you', { backgroundColor: 'rgba(255,0,0,0)' }, { backgroundColor: 'rgba(255,0,0,0.16)', duration: 0.3 }, t(K.you));
+        tl.to('#you-ring path', { drawSVG: '0% 100%', duration: 0.55, ease: 'power2.inOut' }, t(K.you));
+        tl.to('#you', { scale: 1.04, duration: 0.16, yoyo: true, repeat: 1, ease: 'power2.out' }, t(K.you) + 0.1);
+        // Langsam scrollen, ab der zweiten Zeile schnell durch die lange Liste
+        const maxY = Math.min(0, m.bodyH - m.listH);
+        tl.fromTo('#gi-list', { y: 0 }, { y: -60, duration: t(K.h2) - 0.3, ease: 'sine.inOut' }, 0.3);
+        tl.to('#gi-list', { y: maxY, duration: t(C.implode) - t(K.h2) + 0.1, ease: 'power2.inOut' }, t(K.h2));
+        A.out(tl, '#h1', t(K.h2) - 0.3);
+        A.words(tl, '#h2', t(K.h2), 0, 4);
+        A.words(tl, '#h2', t(K.h2) + 0.55, 4);
+        tl.fromTo('#hook-cam', { scale: 1 }, { scale: 1.06, duration: t(C.implode), ease: 'sine.in' }, 0);
+
+        // ---------- 2 Wendepunkt ----------
+        A.turnScene(tl, K.scribble, ['#hook-head', '#hook-phone']);
+
+        // ---------- 3 Anmeldung ----------
+        const tD = t(K.d1);
+        A.kicker(tl, '#demo-head .kicker', tD - 0.1);
+        A.words(tl, '#d1', tD);
+        tl.fromTo('#login', { y: 90, opacity: 0, scale: 0.96 }, { y: 0, opacity: 1, scale: 1, duration: 0.7, ease: 'expo.out' }, tD + 0.1);
+        tl.set('#steps', { height: m.st1H }, 0);
+        tl.set(['#st2', '#mail'], { opacity: 0 }, 0);
+        tl.set('#mail-caret', { opacity: 0 }, 0);
+        tl.to('#mail-inp', { borderColor: '#ff0000', duration: 0.2 }, t(K.type) - 0.2);
+        tl.set('#mail-caret', { opacity: 1 }, t(K.type) - 0.2);
+        tl.set('#ph', { opacity: 0 }, t(K.type));
+        A.type(tl, $('#mail-typed'), t(K.type), 0.045);
+        const T = A.touch('#s-demo');
+        A.tap(tl, T, { x: m.weiter.cx, y: m.weiter.cy }, t(K.weiter), { x: m.weiter.cx + 150, y: m.weiter.cy + 360 });
+        tl.to('#st1', { opacity: 0, x: -60, duration: 0.25, ease: 'power2.in' }, t(K.step2) - 0.1);
+        tl.to('#steps', { height: m.st2H, duration: 0.45, ease: 'power3.inOut' }, t(K.step2) - 0.05);
+        tl.fromTo('#st2', { opacity: 0, x: 60 }, { opacity: 1, x: 0, duration: 0.4, ease: 'expo.out' }, t(K.step2) + 0.1);
+        A.out(tl, '#d1', t(K.d2) - 0.28);
+        A.words(tl, '#d2', t(K.d2));
+        A.tap(tl, T, { x: m.link.cx, y: m.link.cy }, t(K.linkbtn));
+        tl.to('#btn-link', { borderColor: '#ff5050', color: '#ff5050', duration: 0.12 }, t(K.linkbtn));
+        tl.to('#st2', { opacity: 0, duration: 0.25 }, t(K.sent) - 0.05);
+        tl.to('#steps', { height: m.sentH + 10, duration: 0.45, ease: 'power3.inOut' }, t(K.sent));
+        tl.fromTo('#sent', { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.45, ease: 'back.out(1.8)' }, t(K.sent) + 0.1);
+        tl.fromTo('#sent .ring', { scale: 0.4 }, { scale: 1, duration: 0.5, ease: 'back.out(2.4)' }, t(K.sent) + 0.15);
+        // Systembanner der Mail-App, antippen, im Dashboard landen
+        tl.fromTo('#mail', { y: -820, opacity: 1 }, { y: 0, opacity: 1, duration: 0.55, ease: 'expo.out', immediateRender: false }, t(K.mail));
+        tl.to('#login', { opacity: 0.3, duration: 0.3, ease: 'power2.out' }, t(K.mail));
+        A.tap(tl, T, { x: m.mail.cx, y: m.mail.cy }, t(K.mailtap));
+        tl.to('#mail', { scale: 0.97, duration: 0.08, yoyo: true, repeat: 1 }, t(K.mailtap));
+        tl.to('#mail', { y: -820, duration: 0.4, ease: 'power3.in' }, t(K.dash) - 0.1);
+        tl.to('#login', { opacity: 0, scale: 0.9, filter: 'blur(8px)', duration: 0.35, ease: 'power3.in' }, t(K.dash) - 0.15);
+        tl.fromTo(['#hello', '#match', '#termin'], { y: 80, opacity: 0 }, { y: 0, opacity: 1, duration: 0.6, ease: 'expo.out', stagger: 0.12 }, t(K.dash) + 0.1);
+        A.out(tl, '#d2', t(K.d3) - 0.28);
+        A.words(tl, '#d3', t(K.d3));
+        A.tap(tl, T, { x: m.rsvp.cx, y: m.rsvp.cy }, t(K.rsvp));
+        tl.to('#rsvp .done', { opacity: 1, duration: 0.25 }, t(K.rsvp) + 0.05);
+        tl.to('#rsvp', { backgroundColor: '#10261a', color: 'rgba(255,255,255,0)', duration: 0.2 }, t(K.rsvp) + 0.05);
+        tl.to('#termin', { scale: 1.03, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' }, t(K.rsvp) + 0.08);
+
+        // ---------- 4 Vertrauen ----------
+        const t4 = t(C.s4);
+        A.wipe(tl, t4 - 0.12);
+        tl.to('#demo-cam', { x: -320, opacity: 0, filter: 'blur(10px)', duration: 0.38, ease: 'power3.in' }, t4 - 0.06);
+        A.kicker(tl, '#four-head .kicker', t4 + 0.05);
+        [['#tt-1', K.t1], ['#tt-2', K.t2], ['#tt-3', K.t3]].forEach(([el, k]) => {
+          tl.fromTo(el, { opacity: 0, scale: 1.12, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.45, ease: 'expo.out' }, t(k));
+          tl.fromTo(`${el} .tt-ic`, { scale: 0.4 }, { scale: 1, duration: 0.5, ease: 'back.out(2.6)' }, t(k) + 0.05);
+        });
+        tl.to('#four-cam', { scale: 0.92, opacity: 0, filter: 'blur(8px)', duration: 0.4, ease: 'power3.in' }, t(C.end) - 0.3);
+
+        // ---------- 5 Abschluss ----------
+        A.endScene(tl);
+
+        window.__timelines = window.__timelines || {};
+        window.__timelines['nummer'] = tl;
+        if (window.__hfForceTimelineRebind) window.__hfForceTimelineRebind();
+      });
+    </script>
+  </body>
+</html>

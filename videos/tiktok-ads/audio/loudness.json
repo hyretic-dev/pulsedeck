@@ -1,0 +1,25 @@
+{
+  "musik": {
+    "start_track": -1.16,
+    "xfade_spot": 15.605,
+    "hit_spot": 20.806
+  },
+  "helfer": {
+    "mix_lufs": -14.02,
+    "mix_true_peak_dbtp": -1.5,
+    "sfx_stem_lufs": -21.0,
+    "musik_stem_lufs": -17.0
+  },
+  "wiki": {
+    "mix_lufs": -14.01,
+    "mix_true_peak_dbtp": -1.5,
+    "sfx_stem_lufs": -21.0,
+    "musik_stem_lufs": -17.0
+  },
+  "nummer": {
+    "mix_lufs": -14.01,
+    "mix_true_peak_dbtp": -1.5,
+    "sfx_stem_lufs": -21.0,
+    "musik_stem_lufs": -17.0
+  }
+}
