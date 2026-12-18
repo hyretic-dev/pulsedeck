@@ -1,7 +1,64 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { buildTestApp, type TestApp } from '../../test/integration-app';
+import { TokenService } from '../auth/token.service';
+import type { Membership, MembershipRepository } from '../tenancy/membership';
+import { MEMBERSHIP_REPOSITORY } from '../tenancy/tenancy.tokens';
+
+/** Zugriffstoken wie vom Login ausgestellt (Testkonfiguration der Integrations-App). */
+function zugriffstoken(userId: string): Promise<string> {
+  return new TokenService({
+    secret: new TextEncoder().encode('test-secret-test-secret-test-secret-1234'),
+    issuer: 'pulsedeck-test',
+    audience: 'pulsedeck-app',
+    accessTtlSeconds: 900,
+  }).signAccessToken(userId);
+}
+
+/** Geprüfte Mitgliedschaft eines einfachen Mitglieds in `orgId`. */
+function mitgliedschaft(userId: string, orgId: string): Membership {
+  const zeitpunkt = new Date('2026-01-01T00:00:00Z');
+  return {
+    member: {
+      id: 'b1d2c3e4-0000-4000-8000-000000000001',
+      organization_id: orgId,
+      user_id: userId,
+      name: 'Log Mitglied',
+      role: null,
+      department: null,
+      status: 'Active',
+      email: 'log@example.org',
+      join_date: '2026-01-01',
+      avatar_url: null,
+      app_role: 'member',
+      permissions: [],
+      role_id: 'b1d2c3e4-0000-4000-8000-000000000002',
+      street: null,
+      zip_code: null,
+      city: null,
+      phone: null,
+      birthday: null,
+      custom_info: null,
+      contact_channels: {},
+      calendar_token: null,
+      created_at: zeitpunkt,
+      updated_at: zeitpunkt,
+    },
+    orgRole: {
+      id: 'b1d2c3e4-0000-4000-8000-000000000002',
+      organization_id: orgId,
+      name: 'Mitglied',
+      description: null,
+      permissions: [],
+      is_system_admin: false,
+      is_default: true,
+      created_at: zeitpunkt,
+      updated_at: zeitpunkt,
+    },
+    isOwner: false,
+  };
+}
 
 /**
  * Strukturiertes Zugriffslog mit Request-ID (Gesamtauftrag §13): eine JSON-Zeile je Anfrage,
@@ -36,14 +93,25 @@ describe('Zugriffslog und Request-ID', () => {
     const id = antwort.headers['x-request-id'];
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
     expect(letzteZeile()).toMatchObject({
-      msg: 'http_request',
+      level: 'info',
+      service: 'pulsedeck-backend',
+      env: 'development',
+      event: 'http.request',
       requestId: id,
       method: 'GET',
-      path: '/health/liveness',
-      status: 200,
+      route: '/health/liveness',
+      statusCode: 200,
     });
     expect(typeof letzteZeile().durationMs).toBe('number');
-    expect(typeof letzteZeile().time).toBe('string');
+    expect(new Date(String(letzteZeile().ts)).toISOString()).toBe(letzteZeile().ts);
+  });
+
+  it('verwendet nur die Feldnamen der Logging-Regel (keine Altnamen daneben)', async () => {
+    await request(testApp.app.getHttpServer()).get('/health/liveness');
+
+    for (const altname of ['time', 'msg', 'path', 'status']) {
+      expect(letzteZeile()).not.toHaveProperty(altname);
+    }
   });
 
   it('übernimmt eine gültige X-Request-Id des Proxys und ersetzt eine ungültige', async () => {
@@ -72,23 +140,61 @@ describe('Zugriffslog und Request-ID', () => {
     expect(zeile).not.toContain('cookie-geheimnis');
     expect(zeile).not.toContain('passwort-geheimnis');
     expect(zeile).not.toContain('log@example.org');
-    expect(letzteZeile()).toMatchObject({ method: 'POST', path: '/api/v1/auth/login' });
+    expect(letzteZeile()).toMatchObject({ method: 'POST', route: '/api/v1/auth/login' });
+  });
+
+  it('loggt keine Tokens aus dem Pfad (E20): Download-Links tragen ein einlösbares JWT', async () => {
+    const downloadToken = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ1c2VyLWxvZyJ9.signatur-geheimnis';
+    await request(testApp.app.getHttpServer()).get(`/api/v1/files/download/${downloadToken}`);
+
+    const zeile = testApp.accessLog[testApp.accessLog.length - 1];
+    expect(zeile).toContain('/api/v1/files/download/');
+    expect(zeile).not.toContain('signatur-geheimnis');
+    expect(zeile).not.toContain('eyJzdWIiOiJ1c2VyLWxvZyJ9');
+    expect(letzteZeile()).toMatchObject({ route: '/api/v1/files/download/:token' });
+  });
+
+  it('loggt bei unbekannter Route kein Routen-Feld statt des rohen Pfads', async () => {
+    await request(testApp.app.getHttpServer()).get('/api/v1/gibt-es-nicht/vielleicht-ein-token-xyz');
+
+    expect(letzteZeile()).toMatchObject({ event: 'http.request', statusCode: 404 });
+    expect(letzteZeile()).not.toHaveProperty('route');
+    expect(testApp.accessLog[testApp.accessLog.length - 1]).not.toContain('vielleicht-ein-token-xyz');
   });
 
   it('nimmt die Konto-ID aus dem verifizierten Token auf (nie aus Client-Feldern)', async () => {
-    const { TokenService } = await import('../auth/token.service');
-    const token = await new TokenService({
-      secret: new TextEncoder().encode('test-secret-test-secret-test-secret-1234'),
-      issuer: 'pulsedeck-test',
-      audience: 'pulsedeck-app',
-      accessTtlSeconds: 900,
-    }).signAccessToken('user-log');
+    const token = await zugriffstoken('user-log');
 
     await request(testApp.app.getHttpServer())
       .get('/api/v1/me/memberships?userId=jemand-anderes')
       .set('Authorization', `Bearer ${token}`)
       .set('X-User-Id', 'jemand-anderes');
 
-    expect(letzteZeile()).toMatchObject({ userId: 'user-log', status: 200 });
+    expect(letzteZeile()).toMatchObject({ userId: 'user-log', statusCode: 200 });
+  });
+
+  it('nimmt die Organisation erst nach geprüfter Mitgliedschaft als tenantId auf', async () => {
+    const orgId = '0b6d3c1e-5f2a-4c8e-9a71-3d2e4f5a6b7c';
+    const fremdeOrgId = '1c7e4d2f-6a3b-4d9f-8b82-4e3f5a6b7c8d';
+    const token = await zugriffstoken('user-log');
+    const mitgliedschaften = testApp.app.get<symbol, MembershipRepository>(MEMBERSHIP_REPOSITORY, { strict: false });
+    vi.spyOn(mitgliedschaften, 'find').mockResolvedValueOnce(mitgliedschaft('user-log', orgId));
+
+    await request(testApp.app.getHttpServer()).get(`/api/v1/orgs/${orgId}/members/me`).set('Authorization', `Bearer ${token}`);
+    expect(letzteZeile()).toMatchObject({ route: '/api/v1/orgs/:orgId/members/me', statusCode: 200, tenantId: orgId });
+
+    await request(testApp.app.getHttpServer()).get(`/api/v1/orgs/${fremdeOrgId}/members/me`).set('Authorization', `Bearer ${token}`);
+    expect(letzteZeile()).toMatchObject({ statusCode: 403 });
+    expect(letzteZeile()).not.toHaveProperty('tenantId');
+  });
+
+  it('übernimmt die Umgebung (env) aus der Konfiguration', async () => {
+    const staging = await buildTestApp({ logEnv: 'staging' });
+    await staging.app.init();
+
+    await request(staging.app.getHttpServer()).get('/health/liveness');
+
+    expect(JSON.parse(staging.accessLog[staging.accessLog.length - 1])).toMatchObject({ env: 'staging' });
+    await staging.app.close();
   });
 });

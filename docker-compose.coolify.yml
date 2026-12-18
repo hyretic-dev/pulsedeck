@@ -20,6 +20,7 @@ services:
     build:
       context: ./docker/postgres
     restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } } # Größenrotation bis zum Log-Speicher (E44)
     environment:
       POSTGRES_DB: pulsedeck
       POSTGRES_USER: pulsedeck_admin
@@ -40,6 +41,7 @@ services:
       additional_contexts:
         docs: ./website/src/content/handbook
     restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } } # Größenrotation bis zum Log-Speicher (E44)
     depends_on:
       postgres:
         condition: service_healthy
@@ -97,6 +99,7 @@ services:
       context: ./app
       dockerfile: Dockerfile
     restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } } # Größenrotation bis zum Log-Speicher (E44)
     depends_on:
       backend:
         condition: service_healthy
@@ -123,6 +126,7 @@ services:
         PUBLIC_APP_URL: ${APP_BASE_URL:-https://app.pulsedeck.de}
         PUBLIC_SITE_URL: ${SITE_URL:-https://pulsedeck.de}
     restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "10m", max-file: "5" } } # Größenrotation bis zum Log-Speicher (E44)
     expose:
       - "80"
     environment:

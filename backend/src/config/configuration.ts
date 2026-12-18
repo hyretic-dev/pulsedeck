@@ -1,4 +1,5 @@
 import type { RateLimitConfig } from '../auth/rate-limiter';
+import type { LogEnv } from '../common/json-log';
 
 /** Injektionstoken der validierten Konfiguration. */
 export const APP_CONFIG = Symbol('APP_CONFIG');
@@ -67,6 +68,8 @@ export interface AppConfig {
   realtime: { enabled: boolean; heartbeatMs: number; recheckMs: number; maxPerUser: number };
   /** Ursprünge nativer Apps (z. B. capacitor://localhost), die die API aufrufen dürfen; leer = nur gleicher Ursprung. */
   corsOrigins: string[];
+  /** Umgebung im Feld `env` jeder Logzeile (Logging-Regel §2), abgeleitet aus NODE_ENV. */
+  logEnv: LogEnv;
 }
 
 export class ConfigValidationError extends Error {
@@ -301,5 +304,11 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
     docsFile: env.DOCS_FILE || null,
     realtime: { enabled: env.REALTIME_ENABLED !== 'false', heartbeatMs: 25_000, recheckMs: 60_000, maxPerUser: 5 },
     corsOrigins,
+    logEnv: logUmgebung(env.NODE_ENV),
   };
+}
+
+/** NODE_ENV → Umgebung im Log: `production` und `staging` wie angegeben, alles andere (auch `test`) ist `development`. */
+function logUmgebung(nodeEnv: string | undefined): LogEnv {
+  return nodeEnv === 'production' || nodeEnv === 'staging' ? nodeEnv : 'development';
 }

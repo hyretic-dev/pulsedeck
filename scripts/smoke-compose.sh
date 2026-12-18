@@ -95,8 +95,22 @@ CSP=$(curl -s -D - -o /dev/null "$BASIS/login" | tr -d '\r' | grep -i '^content-
 pruefe "CSP: Skripte nur vom eigenen Ursprung" 1 "$(echo "$CSP" | grep -c "script-src 'self';")"
 pruefe "CSP: keine Inline-Handler in index.html" 0 "$(curl -s "$BASIS/" | grep -c -E ' on[a-z]+=\"')"
 curl -s -o /dev/null "$BASIS/auth/callback?type=verify&token=smoke-geheimnis"
+curl -s -o /dev/null "$BASIS/api/v1/files/download/smoke-download-geheimnis"
+# Der Smoke-Client erreicht nginx aus dem privaten Docker-Netz, wie Traefik unter Coolify: dessen X-Forwarded-For
+# muss als Client-IP gelten, sonst sehen Log, CrowdSec und IP-Rate-Limits nur die Proxy-Adresse.
+curl -s -o /dev/null -H 'X-Forwarded-For: 203.0.113.7' "$BASIS/login"
 sleep 1
 pruefe "kein Token im nginx-Log" 0 "$(compose logs frontend 2>/dev/null | grep -c smoke-geheimnis)"
+pruefe "kein Download-Token im nginx-Log" 0 "$(compose logs frontend 2>/dev/null | grep -c smoke-download-geheimnis)"
+pruefe "kein Download-Token im Backend-Log" 0 "$(compose logs backend 2>/dev/null | grep -c smoke-download-geheimnis)"
+pruefe "Client-IP vom vorgelagerten Proxy im nginx-Log" 1 "$(compose logs frontend 2>/dev/null | grep -c '203\.0\.113\.7 - ')"
+
+echo "== Log-Rotation =="
+# Größenrotation bis ein Log-Speicher mit Löschfrist existiert: Logs dürfen die Platte nicht füllen (Logging-Regel §5).
+for dienst in postgres backend frontend; do
+  pruefe "Log-Rotation $dienst (max-size/max-file)" "10m/5" \
+    "$(docker inspect -f '{{index .HostConfig.LogConfig.Config "max-size"}}/{{index .HostConfig.LogConfig.Config "max-file"}}' "$(compose ps -q "$dienst")")"
+done
 
 echo "== Fachfunktionen (durch den Proxy) =="
 LOGIN=$(curl -s -X POST "$BASIS/api/v1/auth/login" -H "$J" -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}")

@@ -73,6 +73,23 @@ describe('loadAppConfig (Start-Validierung)', () => {
     expect(() => loadAppConfig(gueltigeEnv)).not.toThrow();
   });
 
+  it('leitet die Log-Umgebung aus NODE_ENV ab (Logging-Regel §2: production | staging | development)', () => {
+    const prod = {
+      ...gueltigeEnv,
+      NODE_ENV: 'production',
+      MAIL_TRANSPORT: 'resend',
+      MAIL_FROM: 'a@b.example',
+      RESEND_API_KEY: 'k',
+      SECRETS_ENCRYPTION_KEY: Buffer.alloc(32, 9).toString('base64'),
+    };
+
+    expect(loadAppConfig(prod).logEnv).toBe('production');
+    expect(loadAppConfig({ ...gueltigeEnv, NODE_ENV: 'staging' }).logEnv).toBe('staging');
+    expect(loadAppConfig({ ...gueltigeEnv, NODE_ENV: 'development' }).logEnv).toBe('development');
+    expect(loadAppConfig({ ...gueltigeEnv, NODE_ENV: 'test' }).logEnv).toBe('development');
+    expect(loadAppConfig(gueltigeEnv).logEnv).toBe('development');
+  });
+
   describe('Mail-Transport (O4)', () => {
     const smtpEnv = {
       ...gueltigeEnv,

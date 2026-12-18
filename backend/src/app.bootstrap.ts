@@ -3,6 +3,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
+import { JsonLog } from './common/json-log';
+import { APP_CONFIG, type AppConfig } from './config/configuration';
 import { ErrorContractFilter } from './http/error-contract.filter';
 import { requestLogger } from './http/request-logger';
 
@@ -18,7 +20,10 @@ export function configureApp(app: INestApplication, options: ConfigureAppOptions
   const write =
     options.writeAccessLog ??
     (process.env.NODE_ENV === 'test' ? undefined : (zeile: string) => process.stdout.write(`${zeile}\n`));
-  if (write) app.use(requestLogger(write));
+  if (write) {
+    const { logEnv } = app.get<symbol, AppConfig>(APP_CONFIG, { strict: false });
+    app.use(requestLogger(new JsonLog({ service: 'pulsedeck-backend', env: logEnv, write, now: () => new Date() })));
+  }
   if (options.corsOrigins?.length) {
     // Nur ausdrücklich genannte Ursprünge, Bearer statt Cookies (keine Credentials). Preflight beantwortet der Cors-Handler
     // vor dem Routing, auch für Pfade ohne eigene OPTIONS-Route.

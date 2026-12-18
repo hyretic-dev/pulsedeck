@@ -61,6 +61,7 @@ export async function buildPgTestApp(runtimeUrl: string, konfiguration: Partial<
     docsFile: null,
     realtime: { enabled: true, heartbeatMs: 25_000, recheckMs: 60_000, maxPerUser: 5 },
     corsOrigins: [],
+    logEnv: 'development',
     ...konfiguration,
   };
   const mailer = {

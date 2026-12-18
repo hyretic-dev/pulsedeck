@@ -43,13 +43,36 @@ docker compose exec backend wget -qO- http://mailpit:8025/api/v1/messages     # 
 bash scripts/smoke-compose.sh     # isoliertes Projekt, leere Volumes, Wegwerf-Secrets, räumt auf
 ```
 
-Prüft Start mit leeren Volumes, Healthchecks, Auth-Ablauf inkl. Rotation/Logout, Mandanten-Endpunkte ohne Anmeldung, gesperrte OpenAPI (auch per Schreibweise), Token-freies nginx-Log, die Fachfunktionen durch den Proxy (Organisation, Termine, Beiträge, Dateien inkl. Download-Header, Echtzeit, iCal, Sitemap, Chat/Push ohne Konfiguration), unprivilegierten Backend-Prozess, Login und Datei nach Backend-Neustart und die schreibgeschützte Abnahme (`READ_ONLY`). Dieselbe Prüfung läuft im CI-Job `compose-smoke`.
+Prüft Start mit leeren Volumes, Healthchecks, Auth-Ablauf inkl. Rotation/Logout, Mandanten-Endpunkte ohne Anmeldung, gesperrte OpenAPI (auch per Schreibweise), Token-freie nginx- und Backend-Logs, Client-IP hinter einem vorgelagerten Proxy, Log-Rotation, die Fachfunktionen durch den Proxy (Organisation, Termine, Beiträge, Dateien inkl. Download-Header, Echtzeit, iCal, Sitemap, Chat/Push ohne Konfiguration), unprivilegierten Backend-Prozess, Login und Datei nach Backend-Neustart und die schreibgeschützte Abnahme (`READ_ONLY`). Dieselbe Prüfung läuft im CI-Job `compose-smoke`.
 
 Weitere Nachweise, jeweils auch in CI: `e2e/browser-smoke.mjs` (echte Oberfläche im Headless-Chromium: Registrierung, E-Mail-Bestätigung, alle Seiten, Anlegen-Dialoge, Upload, Passwort-Login; Job `browser-smoke`, Beschreibung `e2e/README.md`).
 
 ## Logs und Request-ID
 
-Das Backend schreibt je Anfrage **eine JSON-Zeile** (`time`, `requestId`, `method`, `path` ohne Query, `status`, `durationMs`, `userId` aus dem verifizierten Token). Query-Strings, Header, Bodies und IP-Adressen werden nicht geloggt. nginx vergibt `$request_id`, reicht ihn als `X-Request-Id` ans Backend und loggt ihn als `rid=…`, so lassen sich Proxy- und Backend-Zeilen korrelieren. Der Wert wird im Antwort-Header `X-Request-Id` zurückgegeben.
+Das Backend schreibt ausschließlich **JSON-Zeilen** auf stdout, eine je Ereignis, mit festen Feldnamen nach `.agents/rules/security-logging.md` (E44). Je Anfrage entsteht eine Zeile `event: "http.request"`:
+
+| Feld | Inhalt |
+|---|---|
+| `ts` | Zeitpunkt, ISO 8601 in UTC |
+| `level` | `info` |
+| `service` | `pulsedeck-backend` |
+| `env` | `production`, `staging` oder `development` |
+| `event` | `http.request` |
+| `requestId` | Korrelations-ID (siehe unten) |
+| `method` | HTTP-Methode |
+| `route` | Routen-Template, z. B. `/api/v1/files/download/:token`; fehlt bei unbekannten Pfaden |
+| `statusCode` | HTTP-Status der Antwort |
+| `durationMs` | Bearbeitungsdauer im Backend |
+| `userId` | Konto aus dem verifizierten Token, nur bei angemeldeten Anfragen |
+| `tenantId` | Organisation, erst nach geprüfter Mitgliedschaft; eine nur angefragte, fremde Organisation erscheint hier nicht |
+
+Nie geloggt werden der rohe Pfad (Pfad-Parameter wie Download-Token sind Zugangsdaten), Query-Strings, Header, Bodies und E-Mail-Adressen. Die IP-Adresse steht im Zugriffslog des Backends nicht, sondern im nginx-Log.
+
+nginx vergibt `$request_id`, reicht ihn als `X-Request-Id` ans Backend und loggt ihn als `rid=…`, so lassen sich Proxy- und Backend-Zeilen korrelieren. Der Wert wird im Antwort-Header `X-Request-Id` zurückgegeben. Das nginx-Log enthält ebenfalls keine Query-Strings und keinen Referer; Download-Pfade erscheinen als `/api/v1/files/download/:token`.
+
+**Client-IP hinter einem weiteren Proxy:** nginx übernimmt `X-Forwarded-For` nur von Absendern aus privaten Netzen (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), also z. B. von Traefik unter Coolify. Von außen gesetzte Werte zählen nicht. Ans Backend geht nur die so ermittelte IP. Läuft vor nginx ein Proxy mit öffentlicher Adresse (z. B. ein CDN), muss dessen Adressbereich in `app/nginx.conf` als `set_real_ip_from` ergänzt werden, sonst steht dessen IP statt der des Clients im Log.
+
+**Aufbewahrung (E44):** Volle IP-Adressen höchstens 30 Tage, was länger bleiben muss, ohne oder mit gekürzter IP. Umgesetzt wird die Frist mit einem Log-Speicher (z. B. Loki oder Axiom). Bis dahin rotiert Docker die Logs jedes Dienstes nach Größe (`json-file`, 5 × 10 MB, in beiden Compose-Dateien). Logs eines Containers verschwinden außerdem, wenn er neu erstellt wird, also bei jedem Deploy.
 
 Für Coolify gibt es eine eigene Compose-Datei und Anleitung: `docs/betrieb/coolify.md` (`docker-compose.coolify.yml`).
 

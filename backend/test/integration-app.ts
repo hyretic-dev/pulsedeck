@@ -70,6 +70,7 @@ const TEST_CONFIG = {
   docsFile: null,
   realtime: { enabled: false, heartbeatMs: 25_000, recheckMs: 60_000, maxPerUser: 5 },
   corsOrigins: [] as string[],
+  logEnv: 'development',
 };
 
 /** Nest-App mit In-Memory-Ports; identische Konfiguration wie main (Präfix, Pipes, Filter). */
