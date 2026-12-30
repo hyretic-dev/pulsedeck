@@ -39,6 +39,15 @@ keinem Geheimnis das Häkchen gesetzt ist. Werte nie in den Chat oder ins Repo.
 | `MAIL_TRANSPORT`, `MAIL_FROM`, `SMTP_*` | IONOS: `smtp`, `PulseDeck <mailer@pulsedeck.de>`, `SMTP_HOST=smtp.ionos.de`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER=mailer@pulsedeck.de`, `SMTP_PASSWORD` als Secret. Alternativ `resend` + `RESEND_API_KEY` |
 | `SECRETS_ENCRYPTION_KEY` | `openssl rand -base64 32`, **verloren = SMTP-Passwörter der Organisationen neu eingeben und zweiten Faktor des Admin-Kontos mit `--reset-2fa` neu einrichten**; getrennt sichern |
 
+**Für den Admin-Bereich** (einmalig beim ersten Deployment):
+
+| Variable | Wert |
+|---|---|
+| `PLATFORM_ADMIN_EMAIL` | echtes Postfach, noch nicht als normales Konto registriert |
+| `PLATFORM_ADMIN_PASSWORD` | Startpasswort, mindestens 12 Zeichen: `openssl rand -hex 16` |
+
+Ablauf und was danach zu tun ist: Abschnitt „Admin-Bereich“ unten.
+
 **Optional:** `SITE_URL` (Adresse der Website, Standard `https://pulsedeck.de`; nur bei anderer Domain), `MISTRAL_API_KEY` (Chat und Wissensbasis, sonst 503), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Push;
 `npx web-push generate-vapid-keys`), `CORS_ORIGINS` (native Apps), `MAINTENANCE_TOKEN`, `MAX_UPLOAD_MB`, `APP_TIMEZONE`,
 Rate-Limits (`.env.example`). `READ_ONLY=true` sperrt schreibende API-Aufrufe (503, Login bleibt möglich), `JOBS_ENABLED=false`
@@ -138,8 +147,15 @@ docker exec -i "$P" psql -U pulsedeck_admin -d pulsedeck -f - < scripts/kpi-repo
 
 Im Skript stehen die Kürzel der internen Organisationen (Demo, „PulseDeck Piloten“), die nicht mitzählen (`\set intern`).
 
-**Admin-Bereich:** `https://app.pulsedeck.de/admin` (Mandanten, Support-Zugriff, Kennzahlen, *Feedback-Board*, Protokoll). Das Admin-Konto wird
-einmalig im Backend-Container angelegt; es gehört zu keiner Organisation:
+**Admin-Bereich:** `https://app.pulsedeck.de/admin` (Mandanten, Support-Zugriff, Kennzahlen, *Feedback-Board*, Protokoll). Das Admin-Konto
+gehört zu keiner Organisation. Der Backend-Start legt es aus `PLATFORM_ADMIN_EMAIL` und `PLATFORM_ADMIN_PASSWORD` an, solange es noch kein
+Admin-Konto gibt; danach sind beide Variablen wirkungslos, ein Deployment setzt also nichts zurück.
+
+1. Variablen setzen, *Deploy*. Im Backend-Log steht „Admin-Konto aus PLATFORM_ADMIN_EMAIL angelegt“, sonst der Grund (die Anwendung startet trotzdem).
+2. **Sofort** unter `/admin` anmelden und die Authenticator-App einrichten (Pflicht); bis dahin genügt das Passwort dafür.
+3. Passwort unter `/admin/konto` ändern und `PLATFORM_ADMIN_PASSWORD` in Coolify löschen.
+
+Von Hand im Backend-Container (auch für den Notfall):
 
 ```bash
 docker exec "$B" node dist/platform-admin/create-admin.main.js --email admin@pulsedeck.de            # anlegen, gibt das Passwort einmalig aus
@@ -147,6 +163,6 @@ docker exec "$B" node dist/platform-admin/create-admin.main.js --email admin@pul
 docker exec "$B" node dist/platform-admin/create-admin.main.js --email admin@pulsedeck.de --reset-2fa # Handy und Wiederherstellungscodes verloren
 ```
 
-Ein eigenes Startpasswort geht über `docker exec -e PLATFORM_ADMIN_PASSWORD='…'`. E-Mail-Adresse und Passwort danach unter `/admin/konto` ändern.
-Bei der ersten Anmeldung wird die Authenticator-App eingerichtet (Pflicht); **gleich nach dem Anlegen erledigen**, denn bis dahin genügt das Passwort dafür.
+Ist `PLATFORM_ADMIN_PASSWORD` gesetzt (in Coolify oder über `docker exec -e PLATFORM_ADMIN_PASSWORD='…'`), nehmen Anlegen und `--reset` diesen Wert;
+sonst wird ein Passwort erzeugt und ausgegeben. Die E-Mail-Adresse lässt sich unter `/admin/konto` ändern.
 Die Adresse sollte ein echtes Postfach sein, sonst kommen Links zum Zurücksetzen des Passworts nicht an.

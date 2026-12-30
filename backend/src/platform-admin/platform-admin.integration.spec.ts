@@ -5,7 +5,7 @@ import request from 'supertest';
 import { BcryptPasswordHasher } from '../auth/password-hasher';
 import { SchedulerService } from '../jobs/scheduler.service';
 import { erstelleFixture, ids, type Fixture } from '../../test/fixture';
-import { legeAdminKontoAn } from './admin-account';
+import { legeAdminKontoAn, legeErstesAdminKontoAn } from './admin-account';
 
 const P = '/api/v1/platform';
 const ADMIN = ids.dora; // Konto ohne Mitgliedschaft
@@ -233,6 +233,35 @@ describe('Admin-Bereich der Plattform', () => {
         await legeAdminKontoAn(pool, { email: 'admin@example.org', passwort: 'neues-passwort', zuruecksetzen: true });
         expect((await anmelden('admin@example.org', konto.passwort)).status).toBe(401);
         expect((await anmelden('admin@example.org', 'neues-passwort')).status).toBe(200);
+      } finally {
+        await pool.end();
+      }
+    });
+
+    it('entsteht beim Start aus der Umgebung nur, solange es kein Admin-Konto gibt', async () => {
+      const pool = new Pool({ connectionString: f.pgApp.config.databaseUrl, max: 2 });
+      const start = { email: 'Start@Example.org', passwort: 'start-passwort-1' };
+      try {
+        // Adresse im Admin-Bereich geändert, Umgebung noch alt: kein zweites Konto, auch bei ungültigen Werten kein Fehler
+        expect(await legeErstesAdminKontoAn(pool, start)).toBeNull();
+        expect(await legeErstesAdminKontoAn(pool, { email: 'kaputt', passwort: 'x' })).toBeNull();
+        expect((await sql("SELECT 1 FROM auth_users WHERE email = 'start@example.org'")).rowCount).toBe(0);
+
+        const { rows: admins } = await sql('UPDATE auth_users SET is_platform_admin = false WHERE is_platform_admin RETURNING id');
+        try {
+          await expect(legeErstesAdminKontoAn(pool, { ...start, passwort: 'kurz' })).rejects.toThrow('mindestens 12');
+          await expect(legeErstesAdminKontoAn(pool, { ...start, email: 'anna@example.org' })).rejects.toThrow('normales Konto');
+          expect((await sql("SELECT is_platform_admin FROM auth_users WHERE email = 'anna@example.org'")).rows[0].is_platform_admin).toBe(false);
+
+          // zwei Instanzen starten gleichzeitig
+          const ergebnisse = await Promise.all([legeErstesAdminKontoAn(pool, start), legeErstesAdminKontoAn(pool, start)]);
+          expect(ergebnisse.filter(Boolean)).toHaveLength(1);
+          const sitzung = await anmelden('start@example.org', start.passwort);
+          expect(sitzung.status).toBe(200);
+          expect((await request(f.app.getHttpServer()).get(`${P}/tenants`).set('Authorization', `Bearer ${sitzung.body.accessToken}`)).body.code).toBe('mfa_required');
+        } finally {
+          await sql('UPDATE auth_users SET is_platform_admin = true WHERE id = ANY($1::uuid[])', [admins.map((a: { id: string }) => a.id)]);
+        }
       } finally {
         await pool.end();
       }

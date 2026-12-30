@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 
-import type { Pool } from 'pg';
+import type { Pool, PoolClient } from 'pg';
 
 import { ADMIN_PASSWORT_MIN } from '../auth/auth.service';
 import { BcryptPasswordHasher } from '../auth/password-hasher';
@@ -24,19 +24,48 @@ export async function setzeZweitenFaktorZurueck(pool: Pool, eingabe: string): Pr
   });
 }
 
+function pruefeEingabe(eingabe: string, passwort: string): string {
+  const email = eingabe.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Ungültige E-Mail-Adresse');
+  if (passwort.length < ADMIN_PASSWORT_MIN || Buffer.byteLength(passwort) > 72) throw new Error(`Das Passwort muss mindestens ${ADMIN_PASSWORT_MIN} Zeichen und höchstens 72 Bytes lang sein`);
+  return email;
+}
+
+async function fuegeAdminEin(db: PoolClient, email: string, hash: string): Promise<string> {
+  const { rows } = await db.query<{ id: string }>('INSERT INTO auth_users (email, password_hash, email_verified, is_platform_admin) VALUES ($1, $2, true, true) RETURNING id', [email, hash]);
+  return rows[0].id;
+}
+
+/**
+ * Erstes Admin-Konto aus der Umgebung (PLATFORM_ADMIN_EMAIL, PLATFORM_ADMIN_PASSWORD), läuft bei jedem Start. Gibt es schon irgendein
+ * Admin-Konto, passiert nichts: Sonst setzte ein Deployment geänderte Zugangsdaten zurück oder legte nach einer Adressänderung ein
+ * zweites Konto mit dem Startpasswort an. Ein normales Konto mit dieser Adresse wird nie übernommen.
+ * Liefert die ID des neuen Kontos oder null.
+ */
+export async function legeErstesAdminKontoAn(pool: Pool, eingabe: { email: string; passwort: string }): Promise<string | null> {
+  return inTransaction(pool, async (db) => {
+    // mehrere Instanzen können gleichzeitig starten
+    await db.query("SELECT pg_advisory_xact_lock(hashtext('platform_admin_initial'))");
+    if ((await db.query('SELECT 1 FROM auth_users WHERE is_platform_admin LIMIT 1')).rowCount) return null;
+    const email = pruefeEingabe(eingabe.email, eingabe.passwort);
+    if ((await db.query('SELECT 1 FROM auth_users WHERE email = $1', [email])).rowCount) {
+      throw new Error('Unter PLATFORM_ADMIN_EMAIL gibt es schon ein normales Konto. Andere Adresse setzen oder es mit create-admin.main.js --email … --reset zum Admin-Konto machen');
+    }
+    return fuegeAdminEin(db, email, new BcryptPasswordHasher().hash(eingabe.passwort));
+  });
+}
+
 /** Legt das Konto der Plattformadministration an. Bestehende Konten werden nur mit `zuruecksetzen` angefasst. */
 export async function legeAdminKontoAn(pool: Pool, eingabe: AdminKontoEingabe): Promise<{ email: string; passwort: string; neu: boolean }> {
-  const email = eingabe.email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Ungültige E-Mail-Adresse');
   const passwort = eingabe.passwort ?? randomBytes(18).toString('base64url');
-  if (passwort.length < ADMIN_PASSWORT_MIN || Buffer.byteLength(passwort) > 72) throw new Error(`Das Passwort muss mindestens ${ADMIN_PASSWORT_MIN} Zeichen und höchstens 72 Bytes lang sein`);
+  const email = pruefeEingabe(eingabe.email, passwort);
   const hash = new BcryptPasswordHasher().hash(passwort);
 
   return inTransaction(pool, async (db) => {
     const vorhanden = await db.query<{ id: string }>('SELECT id FROM auth_users WHERE email = $1 FOR UPDATE', [email]);
     const id = vorhanden.rows[0]?.id;
     if (!id) {
-      await db.query('INSERT INTO auth_users (email, password_hash, email_verified, is_platform_admin) VALUES ($1, $2, true, true)', [email, hash]);
+      await fuegeAdminEin(db, email, hash);
       return { email, passwort, neu: true };
     }
     if (!eingabe.zuruecksetzen) throw new Error(`Das Konto ${email} existiert bereits. Mit --reset wird sein Passwort neu gesetzt und es wird Plattformadministrator.`);

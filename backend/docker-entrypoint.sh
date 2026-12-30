@@ -11,4 +11,10 @@ case "$MIGRATIONS_DATABASE_URL" in *://*:@*) echo "FEHLER: POSTGRES_MIGRATIONS_P
 echo "Führe DB-Migrationen aus (Migrations-Rolle)…"
 node node_modules/node-pg-migrate/bin/node-pg-migrate.js -d MIGRATIONS_DATABASE_URL up
 
+# Erstes Admin-Konto aus der Umgebung; tut nichts, sobald es eines gibt. Ein Fehler hier (z. B. zu kurzes Passwort) steht im Log,
+# hält aber die Anwendung nicht an.
+if [ -n "$PLATFORM_ADMIN_EMAIL" ] && [ -n "$PLATFORM_ADMIN_PASSWORD" ]; then
+  node dist/platform-admin/create-admin.main.js --initial || echo "FEHLER: Admin-Konto aus PLATFORM_ADMIN_EMAIL wurde nicht angelegt (Grund in der Zeile darüber)" >&2
+fi
+
 exec node dist/main.js

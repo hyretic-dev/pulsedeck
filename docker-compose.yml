@@ -63,6 +63,9 @@ services:
       RATE_LIMIT_MAIL_WINDOW_MINUTES: ${RATE_LIMIT_MAIL_WINDOW_MINUTES:-60}
       # Geheimnisse in der DB (Newsletter-SMTP-Passwort): AES-256-Schlüssel, 32 Bytes Base64/Hex. In der Produktion Pflicht.
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
+      # Erstes Konto für /admin: wird beim Start angelegt, solange es noch kein Admin-Konto gibt
+      PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
       # Hintergrundarbeit (Mail-Outbox, Push, Newsletter-Zeitplan, Wartung) in diesem Prozess
       JOBS_ENABLED: ${JOBS_ENABLED:-}
       JOBS_TICK_SECONDS: ${JOBS_TICK_SECONDS:-}

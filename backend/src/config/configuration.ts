@@ -309,6 +309,6 @@ export function loadAppConfig(env: Record<string, string | undefined>): AppConfi
 }
 
 /** NODE_ENV → Umgebung im Log: `production` und `staging` wie angegeben, alles andere (auch `test`) ist `development`. */
-function logUmgebung(nodeEnv: string | undefined): LogEnv {
+export function logUmgebung(nodeEnv: string | undefined): LogEnv {
   return nodeEnv === 'production' || nodeEnv === 'staging' ? nodeEnv : 'development';
 }
