@@ -14,7 +14,6 @@ import Woerter from '../components/Woerter.astro';
 import HeroStory from '../components/HeroStory.astro';
 import { APP_URL, KONTAKT, SITE_URL } from '../config';
 import { FUNKTIONEN } from '../data/funktionen';
-import termineBild from '../assets/screenshots/termine.webp';
 import schichtenBild from '../assets/screenshots/helferschichten.webp';
 import spotPoster from '../assets/video/pulsedeck-spot-poster.webp';
 import { ZIELGRUPPEN } from '../data/zielgruppen';
@@ -22,37 +21,46 @@ import { VERTRAUEN_KURZ } from '../data/vertrauen';
 import { FAQ_ALLGEMEIN } from '../data/faq';
 import { faqSchema, ORG_ID, SOFTWARE_ID, STANDARD_BILD, WEBSITE_ID } from '../seo';
 
-const titel = 'PulseDeck - Vereinsapp für Helferplanung & Mitglieder';
+const titel = 'PulseDeck - Vereinsapp: Schwarzes Brett & Organisation';
 const beschreibung =
-  'Die datensichere Vereinsapp aus Deutschland: Termine, Helferschichten, Vereinswiki und Dateien an einem Ort, für Vereine, Ortsverbände und Initiativen.';
+  'Schwarzes Brett und Vereinsapp in einem: alle Infos an einem Ort bündeln, stille Mitglieder zum Mitmachen bewegen, den Verein organisieren.';
 const fragen = FAQ_ALLGEMEIN.slice(0, 5);
 const funktion = (slug: string) => FUNKTIONEN.find((f) => f.slug === slug)!;
 
-// Die drei Kernfunktionen als Dreiklang; Texte kurz, Belege in data/funktionen.ts
-const dreiklang = [
+// Die vier Kernfunktionen; Überschrift (Nutzen) und Belege in data/funktionen.ts
+const vorteile = [
+  {
+    f: funktion('kommunikation'),
+    text: 'Euer Schwarzes Brett: Wichtiges steht im Feed und ist auch nach Wochen noch zu finden. Mit Umfragen holt ihr schnell ein Meinungsbild ein.',
+    punkte: ['Feed mit Beiträgen und Umfragen', 'Newsletter per E-Mail', 'Beiträge je Arbeitsgruppe filtern'],
+    verlauf: 'sonne' as const,
+  },
   {
     f: funktion('helferplanung'),
-    titel: 'Planen',
-    text: 'Termin anlegen, Schichten festlegen, Plätze vergeben. Mitglieder tragen sich selbst ein, Lücken sieht jeder sofort.',
+    text: 'Damit nicht immer dieselben helfen: Die App schlägt Mitgliedern offene Schichten vor, und zwar zuerst die, die zu ihren Fähigkeiten passen. Und ihr wisst vorher, wo noch jemand fehlt.',
     punkte: ['Schichten mit Uhrzeit und Platzzahl', 'Selbsteintragung mit Notiz', 'Gewünschte Fähigkeiten je Schicht'],
     verlauf: 'rot' as const,
   },
   {
     f: funktion('termine'),
-    titel: 'Teilen',
-    text: 'Ein Link für alle: in die WhatsApp-Gruppe, per Mail oder als Kalender-Abo. Zu- und Absagen landen an einem Ort.',
+    text: 'Vom Training bis zur Jahreshauptversammlung steht alles in einem Kalender. Den Link teilt ihr wie gewohnt in der WhatsApp-Gruppe oder per Mail, die Zu- und Absagen sammelt PulseDeck.',
     punkte: ['Zu- und Absagen mit Teilnehmerübersicht', 'Kalender-Abo für Google, Outlook und Apple', 'Öffentliche Terminseite zum Teilen'],
     verlauf: 'violett' as const,
   },
   {
     f: funktion('vereinswiki'),
-    titel: 'Behalten',
-    text: 'Abläufe, Schlüssel, Satzung: Was euer Verein weiß, steht im Wiki. Und überlebt den nächsten Vorstandswechsel.',
+    text: 'Wie läuft das Sommerfest, wer hat welchen Schlüssel, was steht in der Satzung? Im Wiki können es alle nachlesen, auch wenn die Zuständigen wechseln.',
     punkte: ['Artikel nach Kategorien und Arbeitsgruppen', 'Sichtbarkeit je Rolle', 'Optionaler KI-Assistent für eure Dokumente'],
     verlauf: 'teal' as const,
   },
 ];
-const weitere = ['kommunikation', 'arbeitsgruppen', 'dateien'].map(funktion);
+// Ablauf am Beispiel Sommerfest: bündeln, mobilisieren, organisieren
+const schritte = [
+  { label: 'Bündeln', titel: 'Alles hängt an einem Ort', text: '„Am 10. Juli ist Sommerfest, wir brauchen euch!“ Neuigkeiten, Umfragen, Termine und Dateien stehen am Schwarzen Brett, statt verteilt in Chats und Postfächern.' },
+  { label: 'Mobilisieren', titel: 'Auch Stille finden ihren Einstieg', text: 'Jedes Mitglied sieht auf seiner Startseite in der App offene Schichten, passende zuerst. Abstimmen, zusagen oder eintragen geht mit einem Klick.' },
+  { label: 'Organisieren', titel: 'Ihr behaltet den Überblick', text: 'Wer hilft wann, welche Arbeitsgruppe kümmert sich, wo liegt die Checkliste vom letzten Jahr? Alles steht an einer Stelle.' },
+];
+const weitere = ['arbeitsgruppen', 'dateien'].map(funktion);
 const zielgruppenVerlauf = ['rot', 'violett', 'teal'] as const;
 
 const jsonLd = [
@@ -83,19 +91,19 @@ const jsonLd = [
     <section class="huelle pt-2">
       <div class="hero-flaeche rounded-[1.75rem] md:rounded-[2rem] px-6 md:px-14 pt-12 md:pt-20 pb-10 md:pb-16 grid gap-12 lg:gap-14 lg:grid-cols-[1fr_1.1fr] items-center overflow-hidden">
         <div>
-          <p class="abschnitt-kicker laden">Für Vereine, Ortsverbände und Initiativen</p>
-          <Woerter text="Wo aus Zusagen Pläne werden" class="titel-1" start={0.1} />
+          <p class="abschnitt-kicker laden">Die App für Vereine, Ortsverbände und Initiativen</p>
+          <Woerter text="Das Schwarze Brett, das euren Verein mobilisiert" class="titel-1" start={0.1} />
           <p class="laden text-lg md:text-xl text-[#3d4047] mt-6 leading-relaxed max-w-xl" style="--start:0.45s">
-            Termine, Helferschichten und Vereinswissen an einem Ort. Euer Chat bleibt für den Austausch, PulseDeck übernimmt das Verbindliche.
+            PulseDeck bündelt alle Infos eures Vereins an einem Ort und zeigt jedem Mitglied, wo es mitmachen kann. So wird aus stillem Mitlesen echtes Mithelfen.
           </p>
           <div class="laden flex flex-col sm:flex-row gap-3 mt-8" style="--start:0.6s">
             <a href={`${APP_URL}/registrieren`} class="btn-primaer">Jetzt ausprobieren</a>
             <a href="#so-funktionierts" class="btn-sekundaer"><i class="pi pi-play-circle" aria-hidden="true"></i> So funktioniert's</a>
           </div>
-          <p class="laden text-sm text-[var(--color-text-muted)] mt-5" style="--start:0.7s">Im Early Access kostenlos, mit allen Funktionen. Keine Kreditkarte.</p>
+          <p class="laden text-sm text-[var(--color-text-muted)] mt-5" style="--start:0.7s">Im Early Access kostenlos, mit allen Funktionen. Läuft im Browser, ohne Installation.</p>
         </div>
         <div class="hero-bild laden" style="--start:0.2s">
-          <Screenshot bild={termineBild} alt="Terminliste in PulseDeck mit Training U12, Redaktionstreffen, Arbeitseinsatz und Jahreshauptversammlung" sizes="(min-width: 1024px) 600px, 100vw" prioritaet />
+          <Screenshot bild={funktion('kommunikation').bild} alt={funktion('kommunikation').bildAlt} sizes="(min-width: 1024px) 600px, 100vw" prioritaet />
           <div class="hero-bild-vorne">
             <Picture src={schichtenBild} alt="Helferschichten fürs Sommerfest: Aufbau 5 von 6 Plätzen belegt, Grill voll" widths={[300, 500]} sizes="(min-width: 1024px) 260px, 46vw" formats={['webp']} loading="eager" />
           </div>
@@ -118,23 +126,23 @@ const jsonLd = [
       </ul>
     </section>
 
-    <section id="problem" class="huelle py-24 md:py-32">
-      <ProblemVergleich />
-    </section>
-
-    <!-- Aussage: färbt sich beim Lesen Wort für Wort ein -->
-    <section class="huelle pb-24 md:pb-32">
-      <p class="aussage text-center max-w-4xl mx-auto" data-woerter="faerben">
-        Kein „Wer macht nochmal was?“ mehr. Jede Schicht hat einen Namen, jeder Termin eine Uhrzeit, jedes Dokument seinen Ort. <mark>Und alle wissen Bescheid.</mark>
-      </p>
-    </section>
-
-    <section id="so-funktionierts" class="huelle pb-24 md:pb-32 scroll-mt-20">
+    <!-- Ablauf direkt nach dem Hero: erst verstehen, was es ist, dann warum -->
+    <section id="so-funktionierts" class="huelle pt-24 md:pt-32 scroll-mt-20">
       <div class="text-center max-w-2xl mx-auto">
         <p class="abschnitt-kicker">So funktioniert's</p>
-        <h2 class="titel-2">PulseDeck in 60 Sekunden</h2>
-        <p class="text-lg text-[var(--color-text-muted)] mt-5">Termin anlegen, Schichten festlegen, Link teilen. Den Rest erledigen eure Mitglieder selbst.</p>
+        <h2 class="titel-2">Vom Aushang zum Mitmachen</h2>
       </div>
+      <ol class="grid gap-4 md:grid-cols-3 mt-12" data-staffel>
+        {
+          schritte.map((schritt, i) => (
+            <li class="blatt !rounded-[1.5rem] p-7">
+              <span class="label-mono">{i + 1}. {schritt.label}</span>
+              <h3 class="text-xl font-semibold tracking-[-0.02em] mt-4">{schritt.titel}</h3>
+              <p class="text-[var(--color-text-muted)] mt-2 leading-relaxed">{schritt.text}</p>
+            </li>
+          ))
+        }
+      </ol>
       <div class="max-w-4xl mx-auto mt-12">
         <VideoPlatzhalter
           src="/video/pulsedeck-in-60-sekunden.mp4"
@@ -146,16 +154,27 @@ const jsonLd = [
       </div>
     </section>
 
-    <!-- Dreiklang: Planen, Teilen, Behalten -->
+    <section id="problem" class="huelle py-24 md:py-32">
+      <ProblemVergleich />
+    </section>
+
+    <!-- Aussage: färbt sich beim Lesen Wort für Wort ein -->
+    <section class="huelle pb-24 md:pb-32">
+      <p class="aussage text-center max-w-4xl mx-auto" data-woerter="faerben">
+        Kein „Wer macht nochmal was?“ mehr. Jede Schicht hat einen Namen, jeder Termin eine Uhrzeit, jedes Dokument seinen Ort. <mark>Und alle wissen Bescheid.</mark>
+      </p>
+    </section>
+
+    <!-- Vorteile: die vier Kernfunktionen, Nutzen als Überschrift -->
     <section class="huelle">
       <div class="blatt px-6 md:px-14 py-16 md:py-24">
         <div class="text-center max-w-3xl mx-auto">
-          <h2 class="titel-2">Vom ersten Aufruf bis zum Abbau. An einem Ort.</h2>
+          <h2 class="titel-2">Was euer Verein davon hat</h2>
           <a href="/funktionen" class="btn-sekundaer mt-8">Alle Funktionen</a>
         </div>
         <div class="mt-16 md:mt-24 space-y-20 md:space-y-28">
           {
-            dreiklang.map((d, i) => (
+            vorteile.map((d, i) => (
               <div id={d.f.slug} class:list={['grid gap-10 lg:gap-16 items-center scroll-mt-24', i % 2 === 1 ? 'lg:grid-cols-[1fr_1.45fr]' : 'lg:grid-cols-[1.45fr_1fr]']}>
                 <Screenshot
                   bild={d.f.bild}
@@ -168,7 +187,7 @@ const jsonLd = [
                 <div class:list={['max-w-md', i % 2 === 1 && 'lg:order-1']}>
                   <VerlaufKachel verlauf={d.verlauf} icon={d.f.icon} class="w-11 h-11 text-sm" />
                   <p class="label-mono mt-6">{d.f.name}</p>
-                  <h3 class="titel-2 mt-2">{d.titel}</h3>
+                  <h3 class="titel-3 mt-2">{d.f.titel}</h3>
                   <p class="text-[var(--color-text-muted)] text-lg mt-4 leading-relaxed">{d.text}</p>
                   <ul class="punkte-liste mt-6">
                     {d.punkte.map((p) => <li>{p}</li>)}
@@ -189,10 +208,10 @@ const jsonLd = [
 
     <section id="weitere-funktionen" class="huelle pb-24 md:pb-32">
       <div class="text-center max-w-3xl mx-auto">
-        <h2 class="titel-2">Kümmert euch um euren Verein. Nicht um das Drumherum.</h2>
-        <p class="text-lg text-[var(--color-text-muted)] mt-5 max-w-2xl mx-auto">Ankündigungen, Arbeitsgruppen, Dokumente: Was eure Organisation sonst noch braucht, ist schon dabei.</p>
+        <h2 class="titel-2">Auch dabei: Arbeitsgruppen und Dateien</h2>
+        <p class="text-lg text-[var(--color-text-muted)] mt-5 max-w-2xl mx-auto">Was eure Organisation sonst noch braucht, ist schon enthalten.</p>
       </div>
-      <ul class="grid gap-4 md:grid-cols-3 mt-12" data-staffel>
+      <ul class="grid gap-4 md:grid-cols-2 mt-12" data-staffel>
         {
           weitere.map((f) => (
             <li id={f.slug} class="blatt !rounded-[1.5rem] p-7 flex flex-col scroll-mt-24">

@@ -41,10 +41,10 @@ export const VERTRAUEN = [
   },
 ] as const;
 
-/** Kennzahlen-Kacheln unter dem Hero (Belege wie oben; 0 € laut Seite /preise) */
+/** Kacheln unter dem Hero: beantworten die ersten Fragen ohne Fachbegriffe (Belege wie oben, /preise und data/faq.ts) */
 export const VERTRAUEN_KURZ = [
-  { wert: 'Nürnberg', label: 'Serverstandort' },
-  { wert: 'Keine', label: 'Tracking-Cookies' },
   { wert: '0 €', label: 'im Early Access' },
-  { wert: 'AGPLv3', label: 'Open Source' },
+  { wert: 'Im Browser', label: 'Keine Installation' },
+  { wert: 'Per E-Mail', label: 'Keine Telefonnummer' },
+  { wert: 'Deutschland', label: 'Serverstandort' },
 ] as const;

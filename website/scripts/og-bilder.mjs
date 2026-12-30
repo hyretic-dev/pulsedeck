@@ -73,9 +73,9 @@ for (const datei of readdirSync(quelle).filter((f) => f.endsWith('.md'))) {
 const standard = join(wurzel, 'public/og/pulsedeck.png');
 if (alle || !existsSync(standard)) {
   await seite.setContent(
-    html('Wo aus Zusagen <span class="v">Pläne werden</span>', {
-      label: 'Für Vereine und Initiativen',
-      fuss: 'Termine · Helferschichten · Vereinswissen',
+    html('Das Schwarze Brett, das euren Verein <span class="v">mobilisiert</span>', {
+      label: 'Die App für Vereine',
+      fuss: 'Bündeln · Mobilisieren · Organisieren',
       verlauf: 'violett',
     })
   );
