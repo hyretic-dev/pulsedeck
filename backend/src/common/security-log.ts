@@ -10,6 +10,7 @@ export type SecurityEventKey =
   | 'auth.password_reset_requested'
   | 'auth.password_reset_completed'
   | 'auth.mfa_failed'
+  | 'auth.mfa_success'
   | 'authz.denied'
   | 'authz.tenant_mismatch'
   | 'admin.role_changed'
@@ -18,6 +19,14 @@ export type SecurityEventKey =
   | 'admin.api_key_created'
   | 'admin.api_key_revoked'
   | 'admin.config_changed'
+  | 'admin.credentials_changed'
+  | 'admin.tenant_created'
+  | 'admin.tenant_updated'
+  | 'admin.tenant_archived'
+  | 'admin.tenant_restored'
+  | 'admin.tenant_anonymized'
+  | 'admin.support_started'
+  | 'admin.support_ended'
   | 'security.rate_limited'
   | 'security.csrf_failed'
   | 'security.webhook_signature_invalid'
@@ -28,14 +37,32 @@ export type SecurityEventKey =
   | 'data.sensitive_read'
   | 'system.unhandled_error';
 
-/** Feste Fehlercodes für `reason`; nie Nutzereingabe. Entsprechen den Maschinencodes der API, wo es sie gibt. */
-export type SecurityReason =
-  | 'invalid_credentials'
-  | 'account_blocked'
-  | 'email_not_verified'
-  | 'session_invalid'
-  | 'link_invalid'
-  | 'invalid_current_password';
+/**
+ * Feste Fehlercodes für `reason`; nie Nutzereingabe. Entsprechen den Maschinencodes der API, wo es sie gibt, sind aber
+ * genauer: Nach außen bleibt z. B. jede fehlende Berechtigung `forbidden` (Logging-Regel §5).
+ */
+const SECURITY_REASONS = [
+  'invalid_credentials',
+  'account_blocked',
+  'email_not_verified',
+  'session_invalid',
+  'link_invalid',
+  'invalid_current_password',
+  'invalid_token',
+  'unknown_account',
+  'not_a_member',
+  'missing_membership',
+  'missing_role',
+  'missing_permission',
+  'mfa_required',
+  'mfa_invalid',
+] as const;
+export type SecurityReason = (typeof SECURITY_REASONS)[number];
+
+/** Übernimmt einen Maschinencode nur, wenn er ein bekannter Grund ist. */
+export function alsSecurityReason(code: string): SecurityReason | undefined {
+  return SECURITY_REASONS.find((grund) => grund === code);
+}
 
 export interface SecurityEvent {
   event: SecurityEventKey;
@@ -50,6 +77,8 @@ export interface SecurityEvent {
   route?: string;
   statusCode?: number;
   userAgent?: string;
+  /** Nur bei `system.unhandled_error`. */
+  errorClass?: string;
 }
 
 /** Höchstens `max` gleichartige Zeilen je Quelle und Fenster (Logging-Regel §5). */

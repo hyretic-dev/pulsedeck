@@ -21,7 +21,7 @@ import {
   MAIL_RATE_LIMITER,
   MIN_RESPONSE_MS,
 } from './auth.tokens';
-import type { RateLimiter } from './rate-limiter';
+import { begrenzePasswortabfrage, type RateLimiter } from './rate-limiter';
 import {
   AccountDto,
   ChangePasswordDto,
@@ -38,8 +38,9 @@ import {
   VerifyEmailDto,
 } from './dto/auth.dto';
 import { AuthSessionResponseDto } from './dto/auth-session-response.dto';
+import { Sicherheitsereignis } from '../http/sicherheitsereignis.interceptor';
 
-type ApiRequest = Request & { userId?: string };
+type ApiRequest = Request & { userId?: string; mfa?: boolean };
 
 /** Endpunkte sind rein Bearer-basiert (O2): kein Cookie, kein CSRF-Transport. */
 @ApiTags('auth')
@@ -68,6 +69,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @Sicherheitsereignis({ erfolg: 'auth.login_success', fehlschlag: 'auth.login_failed' })
   @HttpCode(200)
   @ApiOkResponse({ type: AuthSessionResponseDto })
   async login(@Req() request: ApiRequest, @Body() dto: LoginDto): Promise<AuthSessionResponseDto> {
@@ -84,6 +86,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Sicherheitsereignis({ fehlschlag: 'auth.token_invalid' })
   @HttpCode(200)
   @ApiOkResponse({ type: AuthSessionResponseDto })
   async refresh(@Body() dto: RefreshDto): Promise<AuthSessionResponseDto> {
@@ -92,6 +95,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @Sicherheitsereignis({ erfolg: 'auth.logout' })
   @HttpCode(204)
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
@@ -115,6 +119,7 @@ export class AuthController {
   }
 
   @Post('verify-email')
+  @Sicherheitsereignis({ erfolg: 'auth.login_success', fehlschlag: 'auth.token_invalid' })
   @HttpCode(200)
   @ApiOkResponse({ type: AuthSessionResponseDto })
   async verifyEmail(@Body() dto: VerifyEmailDto): Promise<AuthSessionResponseDto> {
@@ -137,6 +142,7 @@ export class AuthController {
   }
 
   @Post('magic-link/consume')
+  @Sicherheitsereignis({ erfolg: 'auth.login_success', fehlschlag: 'auth.token_invalid' })
   @HttpCode(200)
   @ApiOkResponse({ type: AuthSessionResponseDto })
   async consumeMagicLink(@Body() dto: MagicLinkConsumeDto): Promise<AuthSessionResponseDto> {
@@ -144,6 +150,7 @@ export class AuthController {
   }
 
   @Post('password-reset')
+  @Sicherheitsereignis({ erfolg: 'auth.password_reset_requested' })
   @HttpCode(202)
   async requestPasswordReset(@Req() request: ApiRequest, @Body() dto: EmailRequestDto): Promise<void> {
     await this.mitMindestdauer(async () => {
@@ -159,6 +166,7 @@ export class AuthController {
   }
 
   @Post('password-reset/consume')
+  @Sicherheitsereignis({ erfolg: 'auth.password_reset_completed', fehlschlag: 'auth.token_invalid' })
   @HttpCode(200)
   @ApiOkResponse({ type: AuthSessionResponseDto })
   async resetPassword(@Body() dto: PasswordResetConsumeDto): Promise<AuthSessionResponseDto> {
@@ -205,6 +213,7 @@ export class AuthController {
   }
 
   @Post('change-password')
+  @Sicherheitsereignis({ fehlschlag: 'auth.login_failed' })
   @HttpCode(200)
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
@@ -218,7 +227,8 @@ export class AuthController {
     if (!userId) {
       throw new UnauthorizedException('Nicht authentifiziert');
     }
-    return this.auth.changePassword(userId, dto.oldPassword, dto.newPassword);
+    await begrenzePasswortabfrage(this.loginLimiter, userId);
+    return this.auth.changePassword(userId, dto.oldPassword, dto.newPassword, request.mfa);
   }
 }
 

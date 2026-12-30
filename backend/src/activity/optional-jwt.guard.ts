@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Inject, Injectable } from '@nestjs/commo
 
 import { AUTH_USER_REPOSITORY } from '../auth/auth.tokens';
 import type { AuthUserRepository } from '../auth/auth-user.repository';
-import { TokenService } from '../auth/token.service';
+import { TokenService, tokenVeraltet } from '../auth/token.service';
 
 /**
  * Für Endpunkte, die auch anonym nutzbar sind (Feedback, Analytics): Ein gültiges Bearer-Token setzt `userId`,
@@ -20,9 +20,9 @@ export class OptionalJwtGuard implements CanActivate {
     const kopf = request.headers.authorization;
     if (!kopf?.startsWith('Bearer ')) return true;
     try {
-      const sub = (await this.tokens.verifyAccessToken(kopf.slice(7))).sub;
-      const nutzer = await this.users.findById(sub);
-      if (nutzer && !nutzer.isBlocked) request.userId = sub;
+      const token = await this.tokens.verifyAccessToken(kopf.slice(7));
+      const nutzer = await this.users.findById(token.sub);
+      if (nutzer && !nutzer.isBlocked && !tokenVeraltet(token, nutzer)) request.userId = token.sub;
     } catch {
       // anonym weiter
     }

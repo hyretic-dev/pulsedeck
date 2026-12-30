@@ -50,28 +50,35 @@ export class DashboardService {
    * Alles in einer Abfrage statt zehn Zählungen im Browser.
    */
   async statistik(orgId: string, aufrufer: Membership): Promise<DashboardStats> {
-    const heute = new Date().toISOString().split('T')[0];
-    const monatsanfang = `${heute.slice(0, 8)}01`;
-    const naechster = new Date(Date.UTC(Number(heute.slice(0, 4)), Number(heute.slice(5, 7)), 1)).toISOString().split('T')[0];
     const { rows: gruppen } = await this.pool.query<{ working_group_id: string }>(
       'SELECT working_group_id FROM ag_memberships WHERE member_id = $1 UNION SELECT working_group_id FROM working_group_members WHERE member_id = $1',
       [aufrufer.member.id]
     );
-    const rang = sichtbarkeitsRang(aufrufer);
-    const ags = gruppen.map((g) => g.working_group_id);
+    return this.zaehle(orgId, { memberId: aufrufer.member.id, rang: sichtbarkeitsRang(aufrufer), ags: gruppen.map((g) => g.working_group_id) });
+  }
+
+  /** Dieselben Kennzahlen für die Plattformadministration: alle Inhalte der Organisation, ohne Mitgliedschaft. */
+  statistikPlattform(orgId: string): Promise<DashboardStats> {
+    return this.zaehle(orgId, { memberId: null, rang: 3, ags: [] });
+  }
+
+  private async zaehle(orgId: string, sicht: { memberId: string | null; rang: number; ags: string[] }): Promise<DashboardStats> {
+    const heute = new Date().toISOString().split('T')[0];
+    const monatsanfang = `${heute.slice(0, 8)}01`;
+    const naechster = new Date(Date.UTC(Number(heute.slice(0, 4)), Number(heute.slice(5, 7)), 1)).toISOString().split('T')[0];
     const { rows } = await this.pool.query(
       `SELECT
-         (SELECT count(*)::int FROM members WHERE organization_id = $1) AS "totalMembers",
+         (SELECT count(*)::int FROM members WHERE organization_id = $1 AND NOT is_support) AS "totalMembers",
          (SELECT count(*)::int FROM working_groups WHERE organization_id = $1) AS "totalWorkingGroups",
          (SELECT count(*)::int FROM events e WHERE e.organization_id = $1 AND ${sichtbarkeitsBedingung(3)}) AS "totalEvents",
          (SELECT count(*)::int FROM events e WHERE e.organization_id = $1 AND e.date >= $2::text AND ${sichtbarkeitsBedingung(3)}) AS "upcomingEvents",
          (SELECT count(*)::int FROM wiki_docs WHERE organization_id = $1 AND status = 'Published') AS "totalWikiArticles",
          (SELECT count(*)::int FROM files f WHERE f.organization_id = $1 AND ${dateiSichtbarkeitsAusdruck('$5::uuid', '$3::int', '$4::uuid[]')}) AS "totalFiles",
          (SELECT count(*)::int FROM feed_items WHERE organization_id = $1 AND status IN ('approved', 'sent')) AS "totalFeedItems",
-         (SELECT count(*)::int FROM members WHERE organization_id = $1 AND user_id IS NOT NULL) AS "activeMembers",
-         (SELECT count(*)::int FROM members WHERE organization_id = $1 AND created_at >= $6::text::date) AS "newMembersThisMonth",
+         (SELECT count(*)::int FROM members WHERE organization_id = $1 AND user_id IS NOT NULL AND NOT is_support) AS "activeMembers",
+         (SELECT count(*)::int FROM members WHERE organization_id = $1 AND created_at >= $6::text::date AND NOT is_support) AS "newMembersThisMonth",
          (SELECT count(*)::int FROM events e WHERE e.organization_id = $1 AND e.date >= $6::text AND e.date < $7::text AND ${sichtbarkeitsBedingung(3)}) AS "eventsThisMonth"`,
-      [orgId, heute, rang, ags, aufrufer.member.id, monatsanfang, naechster]
+      [orgId, heute, sicht.rang, sicht.ags, sicht.memberId, monatsanfang, naechster]
     );
     return rows[0];
   }

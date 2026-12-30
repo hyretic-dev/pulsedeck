@@ -37,7 +37,7 @@ export class PgMemberLinker implements MemberLinker {
     }>(
       `SELECT m.id AS member_id, m.user_id, o.id AS organization_id, o.name AS organization_name
          FROM members m JOIN organizations o ON o.id = m.organization_id
-        WHERE m.email = $1 AND ($2::uuid IS NULL OR m.organization_id = $2)
+        WHERE m.email = $1 AND o.archived_at IS NULL AND ($2::uuid IS NULL OR m.organization_id = $2)
         ORDER BY o.name, m.id`,
       [email, organizationId ?? null]
     );

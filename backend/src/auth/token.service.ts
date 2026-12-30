@@ -4,6 +4,10 @@ import type { AccessTokenIssuer } from './access-token.issuer';
 
 export interface JwtPayload {
   sub: string;
+  /** `auth_users.token_version` bei der Ausstellung. */
+  version: number;
+  /** Die Sitzung hat den zweiten Faktor bestanden. */
+  mfa: boolean;
 }
 
 export interface JwtConfig {
@@ -13,13 +17,18 @@ export interface JwtConfig {
   accessTtlSeconds: number;
 }
 
+/** Seit der Ausstellung wurden die Sitzungen des Kontos beendet (Passwortwechsel, Rücksetzen, Adresse bestätigt). */
+export function tokenVeraltet(payload: JwtPayload, konto: { tokenVersion?: number }): boolean {
+  return payload.version !== (konto.tokenVersion ?? 0);
+}
+
 /** Signiert Access-Token als HS256-JWT mit Issuer, Audience und fester Laufzeit; verifiziert sie signatur- und anspruchsbezogen. */
 export class TokenService implements AccessTokenIssuer {
   constructor(private readonly config: JwtConfig) {}
 
-  async signAccessToken(userId: string): Promise<string> {
+  async signAccessToken(userId: string, version = 0, mfa = false): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
-    return new SignJWT({})
+    return new SignJWT({ v: version, ...(mfa ? { mfa: true } : {}) })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(userId)
       .setIssuer(this.config.issuer)
@@ -39,6 +48,6 @@ export class TokenService implements AccessTokenIssuer {
     if (typeof payload.sub !== 'string') {
       throw new Error('Token ohne Subject');
     }
-    return { sub: payload.sub };
+    return { sub: payload.sub, version: typeof payload.v === 'number' ? payload.v : 0, mfa: payload.mfa === true };
   }
 }

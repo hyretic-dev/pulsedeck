@@ -107,7 +107,7 @@ export class MembersController {
     @Param('memberId', ParseUUIDPipe) memberId: string
   ): Promise<ShareLinkResultDto> {
     if (!isAdmin(aufrufer) && aufrufer.member.app_role !== 'committee') throw verboten();
-    return this.mitglieder.weitergabeLink(userId, orgId, memberId);
+    return this.mitglieder.weitergabeLink(userId, orgId, memberId, aufrufer);
   }
 
   @Post('roles')

@@ -1,10 +1,12 @@
 import { CanActivate, ExecutionContext, HttpException, Inject, Injectable } from '@nestjs/common';
 
+import { SicherheitsAblehnung } from '../common/http-error';
 import type { Membership, MembershipRepository } from './membership';
 import { MEMBERSHIP_REPOSITORY } from './tenancy.tokens';
 
 export type OrgRequest = {
   userId?: string;
+  mfa?: boolean;
   params?: { orgId?: string };
   membership?: Membership;
 };
@@ -38,9 +40,18 @@ export class OrgGuard implements CanActivate {
 
     const membership = await this.memberships.find(request.userId, orgId);
     if (!membership) {
-      throw new HttpException(
+      throw new SicherheitsAblehnung(
+        403,
         { code: 'not_a_member', message: 'Kein Zugriff auf diese Organisation' },
-        403
+        { event: 'authz.tenant_mismatch', reason: 'not_a_member', tenantId: orgId }
+      );
+    }
+    // Der Support-Zugang öffnet fremde Daten: nur für Sitzungen mit zweitem Faktor, wie der Admin-Bereich selbst.
+    if (membership.isSupport && request.mfa !== true) {
+      throw new SicherheitsAblehnung(
+        403,
+        { code: 'mfa_required', message: 'Der Support-Zugriff braucht die Bestätigung mit der Authenticator-App' },
+        { event: 'authz.denied', reason: 'mfa_required', tenantId: orgId }
       );
     }
     request.membership = membership;

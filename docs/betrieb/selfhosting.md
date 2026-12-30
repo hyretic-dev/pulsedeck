@@ -68,6 +68,23 @@ Das Backend schreibt ausschließlich **JSON-Zeilen** auf stdout, eine je Ereigni
 
 Nie geloggt werden der rohe Pfad (Pfad-Parameter wie Download-Token sind Zugangsdaten), Query-Strings, Header, Bodies und E-Mail-Adressen. Die IP-Adresse steht im Zugriffslog des Backends nicht, sondern im nginx-Log.
 
+**Sicherheitsereignisse** stehen im selben Strom, mit denselben Grundfeldern und zusätzlich `outcome` (`success`, `denied`, `failure`), `ip` (Client-IP, siehe unten), `userAgent` (höchstens 200 Zeichen) und, wo es ihn gibt, einem festen `reason`. `level` folgt dem Ergebnis: `success` → `info`, `denied` → `warn`, `failure` → `error`.
+
+| `event` | Auslöser | `reason` |
+|---|---|---|
+| `auth.login_success` | Login per Passwort, Magic-Link oder E-Mail-Bestätigung | – |
+| `auth.login_failed` | Passwort-Login abgelehnt | `invalid_credentials`, `email_not_verified`, `account_blocked` |
+| `auth.logout` | Abmeldung | – |
+| `auth.token_invalid` | unbrauchbares Zugriffs- oder Refresh-Token, ungültiger Einlöse-Link | `invalid_token`, `unknown_account`, `account_blocked`, `session_invalid`, `link_invalid` |
+| `auth.password_reset_requested` | Reset angefordert (auch für unbekannte Adressen, ohne E-Mail im Log) | – |
+| `auth.password_reset_completed` | neues Passwort per Reset-Link gesetzt | – |
+| `authz.tenant_mismatch` | Zugriff auf eine Organisation ohne Mitgliedschaft; `tenantId` ist die angefragte | `not_a_member` |
+| `authz.denied` | Mitglied ohne nötige Rolle oder Berechtigung | `missing_role`, `missing_permission`, `missing_membership` |
+| `security.rate_limited` | Anfrage mit 429 abgewiesen | – |
+| `system.unhandled_error` | unbehandelter Fehler (500); `errorClass` nennt die Fehlerklasse, nie die Meldung | – |
+
+Anfragen ohne Token und unbekannte Pfade erzeugen kein Ereignis; dieses Rauschen gehört ins nginx-Log bzw. zu CrowdSec. Gleichartige Ereignisse derselben Quelle (IP, sonst Konto) erscheinen höchstens 20-mal je Minute; die nächste Zeile danach trägt in `suppressed` die Zahl der ausgelassenen. Nach außen bleiben die Antworten generisch (z. B. immer `forbidden`), den genauen Grund kennt nur das Log.
+
 nginx vergibt `$request_id`, reicht ihn als `X-Request-Id` ans Backend und loggt ihn als `rid=…`, so lassen sich Proxy- und Backend-Zeilen korrelieren. Der Wert wird im Antwort-Header `X-Request-Id` zurückgegeben. Das nginx-Log enthält ebenfalls keine Query-Strings und keinen Referer; Download-Pfade erscheinen als `/api/v1/files/download/:token`.
 
 **Client-IP hinter einem weiteren Proxy:** nginx übernimmt `X-Forwarded-For` nur von Absendern aus privaten Netzen (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`), also z. B. von Traefik unter Coolify. Von außen gesetzte Werte zählen nicht. Ans Backend geht nur die so ermittelte IP. Läuft vor nginx ein Proxy mit öffentlicher Adresse (z. B. ein CDN), muss dessen Adressbereich in `app/nginx.conf` als `set_real_ip_from` ergänzt werden, sonst steht dessen IP statt der des Clients im Log.
@@ -82,7 +99,7 @@ Alle Werte stehen in `.env.example` (nie Secrets einchecken). Ergänzend zu den 
 
 | Bereich | Variablen | Hinweis |
 |---|---|---|
-| Geheimnisse | `SECRETS_ENCRYPTION_KEY` (32 Bytes Base64/Hex) | In der Produktion Pflicht. Verschlüsselt das SMTP-Passwort je Organisation; Schlüssel verloren = Passwörter neu eingeben |
+| Geheimnisse | `SECRETS_ENCRYPTION_KEY` (32 Bytes Base64/Hex) | In der Produktion Pflicht. Verschlüsselt das SMTP-Passwort je Organisation und den zweiten Faktor des Admin-Kontos (ohne Schlüssel kein Admin-Bereich); Schlüssel verloren = Passwörter neu eingeben, Faktor mit `--reset-2fa` neu einrichten |
 | Hintergrundarbeit | `JOBS_ENABLED`, `JOBS_TICK_SECONDS`, `APP_TIMEZONE` | Mail-Outbox, Push, Newsletter-Zeitplan, Wissensaufträge, Wartung laufen im Backend-Prozess; bei mehreren Instanzen auf allen `true` (Claims über `scheduler_state`) |
 | Newsletter/SMTP je Organisation | `SMTP_ALLOW_PRIVATE_HOSTS` | Standard `false`: Ziele in privaten Netzen werden abgelehnt (SSRF-Schutz) |
 | Web-Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Leer = Push aus. Schlüssel erzeugen: `npx web-push generate-vapid-keys`; neue Schlüssel = Geräte melden sich neu an |

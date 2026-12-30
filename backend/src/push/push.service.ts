@@ -64,12 +64,12 @@ export class PushService {
     if (eintrag.kind === 'event') {
       const { rows } = await this.pool.query<Abo>(
         `SELECT s.id, s.endpoint, s.p256dh, s.auth ${gemeinsam} JOIN events e ON e.id = $2
-          WHERE m.organization_id = $1 AND e.organization_id = $1 AND ${sichtbarkeitsAusdruck(RANG_SQL, AG_SQL)}`,
+          WHERE m.organization_id = $1 AND e.organization_id = $1 AND o.archived_at IS NULL AND ${sichtbarkeitsAusdruck(RANG_SQL, AG_SQL)}`,
         [eintrag.organization_id, eintrag.ref_id]
       );
       return rows;
     }
-    const { rows } = await this.pool.query<Abo>(`SELECT s.id, s.endpoint, s.p256dh, s.auth ${gemeinsam} WHERE m.organization_id = $1`, [eintrag.organization_id]);
+    const { rows } = await this.pool.query<Abo>(`SELECT s.id, s.endpoint, s.p256dh, s.auth ${gemeinsam} WHERE m.organization_id = $1 AND o.archived_at IS NULL`, [eintrag.organization_id]);
     return rows;
   }
 

@@ -8,6 +8,7 @@ import {
 import { trigger, style, animate, transition } from '@angular/animations';
 import { environment } from '../../../environments/environment';
 import { SidebarLeft } from '../sidebar-left/sidebar-left';
+import { SupportBannerComponent } from '../support-banner.component';
 import { SidebarRight } from '../sidebar-right/sidebar-right';
 import { FeedbackBadgeComponent } from '../../features/feedback/feedback-badge/feedback-badge.component';
 import { ChatbotComponent } from '../../shared/components/chatbot/chatbot.component';
@@ -27,6 +28,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
     RouterModule,
     SidebarLeft,
     SidebarRight,
+    SupportBannerComponent,
     FeedbackBadgeComponent,
     ChatbotComponent,
     DrawerModule,

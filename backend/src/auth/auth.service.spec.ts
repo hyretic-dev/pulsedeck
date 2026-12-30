@@ -35,11 +35,13 @@ describe('AuthService Passwort-Login', () => {
       create: vi.fn(),
       markEmailVerified: vi.fn(),
       createInvited: vi.fn(),
+      discardPassword: vi.fn(),
       updatePasswordHash: vi.fn(),
+      updateEmail: vi.fn().mockResolvedValue(true),
     } satisfies AuthUserRepository;
     refreshStore = {
       save: vi.fn().mockResolvedValue(undefined),
-      findUserIdByHash: vi.fn().mockResolvedValue(null),
+      consume: vi.fn().mockResolvedValue(null),
       deleteByHash: vi.fn().mockResolvedValue(undefined),
       deleteAllForUser: vi.fn().mockResolvedValue(undefined),
     } satisfies RefreshTokenStore;

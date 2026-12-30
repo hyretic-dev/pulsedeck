@@ -1,64 +1,9 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { buildTestApp, type TestApp } from '../../test/integration-app';
-import { TokenService } from '../auth/token.service';
-import type { Membership, MembershipRepository } from '../tenancy/membership';
+import { buildTestApp, mitgliedschaft, type TestApp, zugriffstoken } from '../../test/integration-app';
+import type { MembershipRepository } from '../tenancy/membership';
 import { MEMBERSHIP_REPOSITORY } from '../tenancy/tenancy.tokens';
-
-/** Zugriffstoken wie vom Login ausgestellt (Testkonfiguration der Integrations-App). */
-function zugriffstoken(userId: string): Promise<string> {
-  return new TokenService({
-    secret: new TextEncoder().encode('test-secret-test-secret-test-secret-1234'),
-    issuer: 'pulsedeck-test',
-    audience: 'pulsedeck-app',
-    accessTtlSeconds: 900,
-  }).signAccessToken(userId);
-}
-
-/** Geprüfte Mitgliedschaft eines einfachen Mitglieds in `orgId`. */
-function mitgliedschaft(userId: string, orgId: string): Membership {
-  const zeitpunkt = new Date('2026-01-01T00:00:00Z');
-  return {
-    member: {
-      id: 'b1d2c3e4-0000-4000-8000-000000000001',
-      organization_id: orgId,
-      user_id: userId,
-      name: 'Log Mitglied',
-      role: null,
-      department: null,
-      status: 'Active',
-      email: 'log@example.org',
-      join_date: '2026-01-01',
-      avatar_url: null,
-      app_role: 'member',
-      permissions: [],
-      role_id: 'b1d2c3e4-0000-4000-8000-000000000002',
-      street: null,
-      zip_code: null,
-      city: null,
-      phone: null,
-      birthday: null,
-      custom_info: null,
-      contact_channels: {},
-      calendar_token: null,
-      created_at: zeitpunkt,
-      updated_at: zeitpunkt,
-    },
-    orgRole: {
-      id: 'b1d2c3e4-0000-4000-8000-000000000002',
-      organization_id: orgId,
-      name: 'Mitglied',
-      description: null,
-      permissions: [],
-      is_system_admin: false,
-      is_default: true,
-      created_at: zeitpunkt,
-      updated_at: zeitpunkt,
-    },
-    isOwner: false,
-  };
-}
 
 /**
  * Strukturiertes Zugriffslog mit Request-ID (Gesamtauftrag §13): eine JSON-Zeile je Anfrage,

@@ -65,7 +65,7 @@ export class BookingAccessService {
          JOIN organizations o ON o.id = m.organization_id
          JOIN organization_roles r ON r.id = m.role_id
          LEFT JOIN booking_calendar_members cm ON cm.member_id = m.id AND cm.calendar_id = $2 AND cm.role IN ('lead', 'manager')
-        WHERE m.organization_id = $1 AND m.status <> 'Inactive'
+        WHERE m.organization_id = $1 AND m.status <> 'Inactive' AND NOT m.is_support
           AND (cm.id IS NOT NULL OR m.app_role = 'admin' OR r.is_system_admin OR m.user_id = o.owner_id)`,
       [orgId, calId]
     );

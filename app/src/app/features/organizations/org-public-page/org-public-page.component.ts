@@ -575,9 +575,8 @@ export class OrgPublicPageComponent implements OnInit {
     }
 
     stripHtml(html: string): string {
-        const tmp = document.createElement("DIV");
-        tmp.innerHTML = html;
-        return tmp.textContent || tmp.innerText || "";
+        // DOMParser führt nichts aus und lädt nichts nach, anders als innerHTML auf einem Element dieser Seite
+        return new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
     }
 
     openEvent(event: PublicEvent) {

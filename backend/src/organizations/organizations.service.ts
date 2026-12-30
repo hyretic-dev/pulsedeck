@@ -3,7 +3,7 @@ import type { Pool } from 'pg';
 
 import { schreibeAudit } from '../common/audit';
 import { PG_FEHLER, inTransaction, istPgFehler } from '../common/db';
-import { konflikt, nichtGefunden, ungueltig } from '../common/http-error';
+import { konflikt, nichtGefunden, ungueltig, verboten } from '../common/http-error';
 import { PG_POOL } from '../infrastructure/postgres/pg.pool';
 
 import {
@@ -78,7 +78,7 @@ export class OrganizationsService {
 
   async findePerSlug(slug: string): Promise<Organisation | null> {
     const { rows } = await this.pool.query<Organisation>(
-      `SELECT ${ORG_SPALTEN} FROM organizations WHERE slug = $1`,
+      `SELECT ${ORG_SPALTEN} FROM organizations WHERE slug = $1 AND archived_at IS NULL`,
       [slug.toLowerCase()]
     );
     return rows[0] ?? null;
@@ -101,15 +101,18 @@ export class OrganizationsService {
    */
   async anlegen(
     userId: string,
-    eingabe: { name: string; slug: string; ownerName?: string; herkunft?: Herkunft }
+    eingabe: { name: string; slug: string; ownerName?: string; herkunft?: Herkunft },
+    /** Wer anlegt, falls nicht der Besitzer selbst (Plattformadministration); steht im Protokoll. */
+    angelegtVon: string = userId
   ): Promise<Organisation> {
     const slug = this.pruefeSlug(eingabe.slug);
     const name = eingabe.name.trim();
     if (name.length < 1) throw ungueltig('Name fehlt');
 
-    const konto = await this.pool.query<{ email: string }>('SELECT email::text AS email FROM auth_users WHERE id = $1', [userId]);
+    const konto = await this.pool.query<{ email: string; email_verified: boolean }>('SELECT email::text AS email, email_verified FROM auth_users WHERE id = $1', [userId]);
     const email = konto.rows[0]?.email;
     if (!email) throw nichtGefunden('Konto');
+    if (angelegtVon === userId && !konto.rows[0].email_verified) throw verboten('Bestätige zuerst deine E-Mail-Adresse');
     const mitgliedsname = eingabe.ownerName?.trim() || email.split('@')[0] || 'Admin';
 
     try {
@@ -166,7 +169,7 @@ export class OrganizationsService {
           operation: 'INSERT',
           recordId: angelegt.id,
           newData: angelegt,
-          performedBy: userId,
+          performedBy: angelegtVon,
           organizationId: angelegt.id,
         });
         await schreibeAudit(db, {
@@ -174,7 +177,7 @@ export class OrganizationsService {
           operation: 'INSERT',
           recordId: mitglied.rows[0].id,
           newData: { id: mitglied.rows[0].id, organization_id: angelegt.id, user_id: userId, app_role: 'admin' },
-          performedBy: userId,
+          performedBy: angelegtVon,
           organizationId: angelegt.id,
         });
 
@@ -218,8 +221,8 @@ export class OrganizationsService {
   async meineOrganisationen(userId: string): Promise<Organisation[]> {
     const { rows } = await this.pool.query<Organisation>(
       `SELECT ${ORG_SPALTEN} FROM organizations o
-        WHERE o.owner_id = $1
-           OR EXISTS (SELECT 1 FROM members m WHERE m.organization_id = o.id AND m.user_id = $1)
+        WHERE o.archived_at IS NULL AND EXISTS (SELECT 1 FROM auth_users k WHERE k.id = $1 AND k.email_verified) AND (o.owner_id = $1
+           OR EXISTS (SELECT 1 FROM members m WHERE m.organization_id = o.id AND m.user_id = $1 AND NOT m.is_support))
         ORDER BY o.name`,
       [userId]
     );
@@ -227,7 +230,7 @@ export class OrganizationsService {
   }
 
   async mitgliederzahl(orgId: string): Promise<number> {
-    const { rows } = await this.pool.query<{ n: string }>('SELECT count(*) AS n FROM members WHERE organization_id = $1', [orgId]);
+    const { rows } = await this.pool.query<{ n: string }>('SELECT count(*) AS n FROM members WHERE organization_id = $1 AND NOT is_support', [orgId]);
     return Number(rows[0].n);
   }
 

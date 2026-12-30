@@ -73,6 +73,9 @@ sleep 2
 TOKEN=$(compose logs backend 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | grep "Verifikation an $EMAIL" | grep -o 'token=[A-Za-z0-9_-]*' | tail -1 | cut -d= -f2)
 [ -n "$TOKEN" ] || { echo "FEHLER Verifikations-Token nicht im Log"; FEHLER=1; }
 pruefe "Login vor Verifikation gesperrt" 403 "$(status -X POST "$BASIS/api/v1/auth/login" -H "$J" -d "{\"email\":\"$EMAIL\",\"password\":\"$PW\"}")"
+# Der echte Stack schreibt Sicherheitsereignisse als JSON-Zeile auf stdout (die Integrationstests ersetzen die Senke).
+pruefe "Sicherheitsereignis im Backend-Log" ja \
+  "$([ "$(compose logs backend 2>/dev/null | grep -c '"event":"auth.login_failed","outcome":"denied","reason":"email_not_verified"')" -ge 1 ] && echo ja || echo nein)"
 VERIFY=$(curl -s -X POST "$BASIS/api/v1/auth/verify-email" -H "$J" -d "{\"token\":\"$TOKEN\"}")
 feld() { python3 -c "import json,sys; print(json.loads(sys.argv[1]).get('$2',''))" "$1"; }
 ZUGRIFF=$(feld "$VERIFY" accessToken); REFRESH=$(feld "$VERIFY" refreshToken)

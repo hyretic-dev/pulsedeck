@@ -96,19 +96,22 @@ describe('PostgreSQL-Schicht (Integrationstests gegen echte Datenbank)', () => {
     await refreshStore.save(user.id, hash('token-1'), new Date(Date.now() + 1000));
     await refreshStore.save(user.id, hash('token-2'), new Date(Date.now() + 1000));
 
-    expect(await refreshStore.findUserIdByHash(hash('token-1'))).toBe(user.id);
+    // Verbrauch ist atomar: von parallelen Aufrufen gewinnt genau einer
+    const parallel = await Promise.all(Array.from({ length: 5 }, () => refreshStore.consume(hash('token-1'))));
+    expect(parallel.filter(Boolean)).toEqual([{ userId: user.id, mfa: false }]);
 
-    await refreshStore.deleteByHash(hash('token-1'));
-    expect(await refreshStore.findUserIdByHash(hash('token-1'))).toBeNull();
+    await refreshStore.save(user.id, hash('token-3'), new Date(Date.now() + 1000));
+    await refreshStore.deleteByHash(hash('token-3'));
+    expect(await refreshStore.consume(hash('token-3'))).toBeNull();
 
     await refreshStore.deleteAllForUser(user.id);
-    expect(await refreshStore.findUserIdByHash(hash('token-2'))).toBeNull();
+    expect(await refreshStore.consume(hash('token-2'))).toBeNull();
   });
 
   it('lehnt abgelaufene Refresh-Tokens ab (expires_at geprüft)', async () => {
     const user = await users.create('abgelaufen-refresh@example.org', 'x');
     await refreshStore.save(user.id, hash('expired'), new Date(Date.now() - 1000));
-    expect(await refreshStore.findUserIdByHash(hash('expired'))).toBeNull();
+    expect(await refreshStore.consume(hash('expired'))).toBeNull();
   });
 
   it('löscht Refresh-Tokens kaskadierend mit dem Nutzer (FK ON DELETE CASCADE)', async () => {

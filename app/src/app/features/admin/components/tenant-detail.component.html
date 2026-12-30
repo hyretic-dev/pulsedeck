@@ -1,0 +1,191 @@
+<a routerLink="/admin/mandanten" class="text-sm text-[var(--color-text-muted)] hover:underline"><i class="pi pi-arrow-left text-xs mr-1"></i>Mandanten</a>
+@if (fehler() && !supportDialog() && !archivDialog() && !anonymDialog()) { <p role="alert" class="text-red-500 mt-3">{{ fehler() }}</p> }
+
+@if (store.mandant(); as m) {
+<div class="flex flex-wrap items-start justify-between gap-3 mt-2 mb-6">
+    <div>
+        <h1 class="text-2xl font-bold">{{ m.name }}</h1>
+        <p class="text-sm text-[var(--color-text-muted)]">/{{ m.slug }} · angelegt am {{ m.created_at | date: 'dd.MM.yyyy' }} · Besitzer: {{ m.anonymized_at ? 'anonymisiert' : (m.owner_email ?? 'keiner') }}</p>
+        @if (m.pilot_requested) { <p class="text-sm mt-1"><p-tag severity="info" icon="pi pi-flag" value="Pilot-Anfrage" /> {{ m.pilot_wish }}</p> }
+    </div>
+    <div class="flex flex-wrap gap-2">
+        @if (m.anonymized_at) {
+        <!-- endgültig, keine Aktionen -->
+        } @else if (m.archived_at) {
+        <p-button label="Wiederherstellen" icon="pi pi-replay" [loading]="laeuft()" (onClick)="wiederherstellen()" />
+        <p-button label="Anonymisieren" icon="pi pi-eye-slash" severity="danger" [outlined]="true" (onClick)="bestaetigung.set(''); anonymDialog.set(true)" />
+        } @else if (laufend()) {
+        <p-button label="Zum Dashboard" icon="pi pi-external-link" [routerLink]="['/', m.slug, 'dashboard']" />
+        <p-button label="Support beenden" icon="pi pi-times" severity="secondary" [outlined]="true" [loading]="laeuft()" (onClick)="supportBeenden()" />
+        } @else {
+        <p-button label="Support starten" icon="pi pi-headphones" (onClick)="supportDialog.set(true)" />
+        }
+    </div>
+</div>
+
+@if (m.archived_at) {
+<div role="status" class="mb-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-card)] p-4 text-sm">
+    @if (m.anonymized_at) {
+    <strong><i class="pi pi-eye-slash mr-1"></i>Anonymisiert am {{ m.anonymized_at | date: 'dd.MM.yyyy' }}.</strong> Personendaten, Texte und Dateien sind entfernt. Zahlen und Zeitpunkte bleiben für Auswertungen.
+    } @else {
+    <strong><i class="pi pi-box mr-1"></i>Archiviert am {{ m.archived_at | date: 'dd.MM.yyyy' }}.</strong> Mitglieder kommen nicht mehr hinein, öffentliche Seiten sind aus. Alle Daten sind noch da.
+    }
+</div>
+}
+
+<p-tabs [value]="reiter()" (valueChange)="reiter.set('' + $event)" scrollable>
+    <p-tablist>
+        <p-tab value="statistik">Statistik</p-tab>
+        <p-tab value="mitglieder">Mitglieder ({{ m.member_count }})</p-tab>
+        @if (!m.archived_at) { <p-tab value="stammdaten">Bearbeiten</p-tab> }
+        <p-tab value="support">Support-Verlauf</p-tab>
+    </p-tablist>
+    <p-tabpanels>
+        <p-tabpanel value="statistik">
+            <app-stat-tiles [kacheln]="kacheln()" />
+            <h2 class="text-lg font-bold mt-8 mb-3">Nutzungsereignisse</h2>
+            <p-table [value]="store.ereignisse()" [paginator]="store.ereignisse().length > 20" [rows]="20">
+                <ng-template pTemplate="header"><tr><th>Ereignis</th><th>Anzahl</th></tr></ng-template>
+                <ng-template pTemplate="body" let-e><tr><td>{{ e.name }}</td><td class="tabular-nums">{{ e.count }}</td></tr></ng-template>
+                <ng-template pTemplate="emptymessage"><tr><td colspan="2">Noch keine Ereignisse.</td></tr></ng-template>
+            </p-table>
+        </p-tabpanel>
+
+        <p-tabpanel value="mitglieder">
+            <p-table [value]="store.mitglieder()" [paginator]="store.mitglieder().length > 25" [rows]="25" [scrollable]="true">
+                <ng-template pTemplate="header"><tr><th>Name</th><th>E-Mail</th><th>Rolle</th><th>Status</th><th>Konto</th><th>Zuletzt aktiv</th></tr></ng-template>
+                <ng-template pTemplate="body" let-p>
+                    <tr>
+                        <td class="font-medium">{{ p.name }}</td>
+                        <td>{{ p.is_support || m.anonymized_at ? '–' : p.email }}</td>
+                        <td>{{ m.anonymized_at ? '' : p.role_name }}
+                            @if (p.is_owner) { <p-tag severity="info" icon="pi pi-crown" value="Besitzer" /> }
+                            @else if (p.is_support) { <p-tag severity="warn" icon="pi pi-headphones" value="Support" /> }
+                            @else if (p.is_admin) { <p-tag severity="secondary" icon="pi pi-shield" value="Admin" /> }
+                        </td>
+                        <td>{{ status(p.status) }}</td>
+                        <td>{{ p.has_account ? 'bestätigt' : 'noch nicht angemeldet' }}</td>
+                        <td>{{ p.last_seen_at ? (p.last_seen_at | date: 'dd.MM.yyyy HH:mm') : '–' }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage"><tr><td colspan="6">Keine Mitglieder.</td></tr></ng-template>
+            </p-table>
+            @if (!m.archived_at) { <p class="text-sm text-[var(--color-text-muted)] mt-3">Mitglieder bearbeitest du über „Support starten“ in der Mitgliederverwaltung des Mandanten.</p> }
+        </p-tabpanel>
+
+        @if (!m.archived_at) {
+        <p-tabpanel value="stammdaten">
+            <form [formGroup]="form" (ngSubmit)="speichern()" class="grid gap-4 md:grid-cols-2 max-w-3xl">
+                <div>
+                    <label for="m-name" class="block text-sm font-medium mb-1">Name *</label>
+                    <input pInputText id="m-name" formControlName="name" class="w-full" />
+                </div>
+                <div>
+                    <label for="m-slug" class="block text-sm font-medium mb-1">Kürzel in der Adresse *</label>
+                    <input pInputText id="m-slug" formControlName="slug" class="w-full" />
+                    @if (form.controls.slug.dirty) { <p class="text-xs text-[var(--color-warning)] mt-1">Bisherige Links zu diesem Mandanten funktionieren danach nicht mehr.</p> }
+                </div>
+                <div class="md:col-span-2">
+                    <label for="m-beschreibung" class="block text-sm font-medium mb-1">Beschreibung</label>
+                    <textarea pTextarea id="m-beschreibung" formControlName="description" rows="3" class="w-full"></textarea>
+                </div>
+                <div>
+                    <label for="m-tarif" class="block text-sm font-medium mb-1">Tarif</label>
+                    <p-select inputId="m-tarif" formControlName="subscription_tier" [options]="tarifOptionen" optionLabel="label" optionValue="value" styleClass="w-full" />
+                </div>
+                <div>
+                    <label for="m-limit" class="block text-sm font-medium mb-1">Mitgliederlimit</label>
+                    <input pInputText id="m-limit" type="number" min="1" formControlName="max_members" class="w-full" />
+                    <p class="text-xs text-[var(--color-text-muted)] mt-1">Gilt nur im Tarif „Kostenlos“.</p>
+                </div>
+                <div>
+                    <label for="m-logo" class="block text-sm font-medium mb-1">Logo-Adresse (URL)</label>
+                    <input pInputText id="m-logo" formControlName="logo_url" class="w-full" />
+                </div>
+                <div>
+                    <label for="m-farbe" class="block text-sm font-medium mb-1">Primärfarbe</label>
+                    <input id="m-farbe" type="color" formControlName="primary_color" class="h-10 w-20 rounded border border-[var(--color-border)] bg-transparent" />
+                </div>
+                <div>
+                    <label for="m-besitzer" class="block text-sm font-medium mb-1">Besitzer</label>
+                    <p-select inputId="m-besitzer" [(ngModel)]="neuerBesitzer" [ngModelOptions]="{ standalone: true }" [options]="besitzerOptionen()" optionLabel="name" optionValue="id"
+                        [showClear]="true" [placeholder]="besitzer()?.name ?? 'Besitzer wählen'" emptyMessage="Kein weiteres Mitglied mit Konto" styleClass="w-full" />
+                    <p class="text-xs text-[var(--color-text-muted)] mt-1">Der neue Besitzer wird auch Administrator.</p>
+                </div>
+                <div class="flex items-center gap-2 self-center">
+                    <p-checkbox inputId="m-branding" formControlName="branding_enabled" [binary]="true" />
+                    <label for="m-branding" class="text-sm">PulseDeck-Hinweis anzeigen</label>
+                </div>
+                <div class="md:col-span-2 flex items-center gap-3">
+                    <p-button type="submit" label="Speichern" severity="danger" [loading]="laeuft()" />
+                    @if (meldung()) { <span role="status" class="text-sm">{{ meldung() }}</span> }
+                </div>
+            </form>
+
+            <section class="mt-10 max-w-3xl rounded-xl border border-[var(--color-border)] p-4">
+                <h2 class="font-bold">Mandant archivieren</h2>
+                <p class="text-sm text-[var(--color-text-muted)] mt-1 mb-3">Sperrt den Zugang für alle Mitglieder. Es geht nichts verloren, und du kannst es rückgängig machen. Im Archiv lässt sich der Mandant anonymisieren.</p>
+                <p-button label="Archivieren" icon="pi pi-box" severity="secondary" [outlined]="true" (onClick)="archivDialog.set(true)" />
+            </section>
+        </p-tabpanel>
+        }
+
+        <p-tabpanel value="support">
+            <p-table [value]="store.verlauf()" [scrollable]="true">
+                <ng-template pTemplate="header"><tr><th>Beginn</th><th>Ende</th><th>Grund</th></tr></ng-template>
+                <ng-template pTemplate="body" let-z>
+                    <tr>
+                        <td>{{ z.started_at | date: 'dd.MM.yyyy HH:mm' }}</td>
+                        <td>@if (z.active) { <p-tag severity="warn" icon="pi pi-headphones" [value]="'läuft bis ' + (z.expires_at | date: 'HH:mm')" /> } @else { {{ z.ended_at ?? z.expires_at | date: 'dd.MM.yyyy HH:mm' }} }</td>
+                        <td>{{ z.reason }}</td>
+                    </tr>
+                </ng-template>
+                <ng-template pTemplate="emptymessage"><tr><td colspan="3">Noch kein Support-Zugriff.</td></tr></ng-template>
+            </p-table>
+        </p-tabpanel>
+    </p-tabpanels>
+</p-tabs>
+
+<p-dialog header="Support starten" [visible]="supportDialog()" (visibleChange)="supportDialog.set($event)" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: '480px', maxWidth: '95vw' }">
+    <form (ngSubmit)="supportStarten()" class="space-y-4">
+        <p class="text-sm text-[var(--color-text-muted)]">Du bekommst befristet Administratorrechte bei {{ m.name }}. Der Mandant sieht dich als „PulseDeck Support“ und findet Grund und Dauer in seinem Protokoll.</p>
+        <div>
+            <label for="s-grund" class="block text-sm font-medium mb-1">Grund *</label>
+            <input pInputText id="s-grund" name="grund" [(ngModel)]="grund" maxlength="500" class="w-full" placeholder="z. B. Termin lässt sich nicht speichern" />
+        </div>
+        <div>
+            <label for="s-dauer" class="block text-sm font-medium mb-1">Dauer</label>
+            <p-select inputId="s-dauer" name="dauer" [(ngModel)]="dauer" [options]="dauerOptionen" optionLabel="label" optionValue="value" styleClass="w-full" appendTo="body" />
+        </div>
+        @if (fehler()) { <p role="alert" class="text-sm text-red-500">{{ fehler() }}</p> }
+        <div class="flex justify-end gap-2">
+            <p-button type="button" label="Abbrechen" severity="secondary" [text]="true" (onClick)="supportDialog.set(false)" />
+            <p-button type="submit" label="Starten und öffnen" [disabled]="grund.trim().length < 3" [loading]="laeuft()" />
+        </div>
+    </form>
+</p-dialog>
+
+<p-dialog header="Mandant archivieren?" [visible]="archivDialog()" (visibleChange)="archivDialog.set($event)" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: '480px', maxWidth: '95vw' }">
+    <p class="text-sm">Die Mitglieder von {{ m.name }} ({{ m.member_count }}) verlieren sofort den Zugang. Öffentliche Seiten, Kalender-Abos und Newsletter werden abgeschaltet.</p>
+    @if (fehler()) { <p role="alert" class="text-sm text-red-500 mt-3">{{ fehler() }}</p> }
+    <div class="flex justify-end gap-2 mt-4">
+        <p-button label="Abbrechen" severity="secondary" [text]="true" (onClick)="archivDialog.set(false)" />
+        <p-button label="Jetzt archivieren" icon="pi pi-box" severity="danger" [loading]="laeuft()" (onClick)="archivieren()" />
+    </div>
+</p-dialog>
+
+<p-dialog header="Mandant anonymisieren?" [visible]="anonymDialog()" (visibleChange)="anonymDialog.set($event)" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: '480px', maxWidth: '95vw' }">
+    <form (ngSubmit)="anonymisieren()" class="space-y-4">
+        <p class="text-sm">Namen, Kontaktdaten, Texte und Dateiinhalte werden entfernt, auch der Name des Mandanten. Konten ohne anderen Mandanten werden zu Pseudonymen. Zahlen, Zeitpunkte und Verknüpfungen bleiben. Das lässt sich nicht rückgängig machen.</p>
+        <div>
+            <label for="a-slug" class="block text-sm font-medium mb-1">Zur Bestätigung „{{ m.slug }}“ eingeben</label>
+            <input pInputText id="a-slug" name="slug" [ngModel]="bestaetigung()" (ngModelChange)="bestaetigung.set($event)" autocomplete="off" class="w-full" />
+        </div>
+        @if (fehler()) { <p role="alert" class="text-sm text-red-500">{{ fehler() }}</p> }
+        <div class="flex justify-end gap-2">
+            <p-button type="button" label="Abbrechen" severity="secondary" [text]="true" (onClick)="anonymDialog.set(false)" />
+            <p-button type="submit" label="Endgültig anonymisieren" icon="pi pi-eye-slash" severity="danger" [disabled]="bestaetigung().trim() !== m.slug" [loading]="laeuft()" />
+        </div>
+    </form>
+</p-dialog>
+}

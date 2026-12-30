@@ -6,6 +6,7 @@ import { APP_CONFIG, type AppConfig } from '../config/configuration';
 import { PG_POOL } from '../infrastructure/postgres/pg.pool';
 import { NewsletterService } from '../newsletter/newsletter.service';
 import { KnowledgeService } from '../knowledge/knowledge.service';
+import { SupportService } from '../platform-admin/support.service';
 import { PushService } from '../push/push.service';
 
 import { MailOutbox } from './mail-outbox';
@@ -35,7 +36,8 @@ export class SchedulerService implements OnApplicationBootstrap, OnModuleDestroy
     private readonly outbox: MailOutbox,
     private readonly newsletter: NewsletterService,
     private readonly push: PushService,
-    private readonly wissen: KnowledgeService
+    private readonly wissen: KnowledgeService,
+    private readonly support: SupportService
   ) {}
 
   onApplicationBootstrap(): void {
@@ -80,6 +82,7 @@ export class SchedulerService implements OnApplicationBootstrap, OnModuleDestroy
     await this.sicher('outbox', () => this.outbox.leeren());
     await this.sicher('push', () => this.push.verarbeiten());
     await this.sicher('wissen-auftraege', () => this.wissen.auftraegeAbarbeiten());
+    await this.sicher('support-zugriffe', () => this.support.bereinigen());
     // Der Newsletter-Zeitplan wird etwa minütlich geprüft (knapp unter 60 s, damit ein Takt von 15 s nie einen Tick auslässt).
     const aufgaben: JobAufgabe[] = [
       { name: 'newsletter', intervallSekunden: 55, ausfuehren: () => this.newsletter.faelligeVersenden() },

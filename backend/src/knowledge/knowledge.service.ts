@@ -215,7 +215,7 @@ export class KnowledgeService {
       }
     }
     const heute = new Date().toISOString().split('T')[0];
-    const { rows: organisationen } = await this.pool.query<{ id: string }>('SELECT id FROM organizations');
+    const { rows: organisationen } = await this.pool.query<{ id: string }>('SELECT id FROM organizations WHERE archived_at IS NULL');
     for (const { id: orgId } of organisationen) {
       const { rows: gruppen } = await this.pool.query('SELECT id, name, category, description FROM working_groups WHERE organization_id = $1', [orgId]);
       const { rows: termine } = await this.pool.query(

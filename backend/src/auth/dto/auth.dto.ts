@@ -16,7 +16,7 @@ import { MaxBytes } from './max-bytes';
  * (Leerraum entfernen, Kleinschreibung). Die Datenbank ist case-insensitiv (citext); ohne
  * Normalisierung ließe sich das Rate-Limit durch wechselnde Schreibweise umgehen.
  */
-const normalisiereEmail = ({ value }: { value: unknown }): unknown =>
+export const normalisiereEmail = ({ value }: { value: unknown }): unknown =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
 /** Passwörter für neue/bestehende Konten: Bestand hatte keine Mindestlänge im Frontend (E12: 8). */

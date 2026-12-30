@@ -30,5 +30,6 @@ import { TelemetryService } from './telemetry.service';
     { provide: ANALYTICS_RATE_LIMITER, useFactory: (pool: Pool) => new PgRateLimiter(pool, { max: 120, windowMs: 60 * 1000 }), inject: [PG_POOL] },
     { provide: FEEDBACK_RATE_LIMITER, useFactory: (pool: Pool) => new PgRateLimiter(pool, { max: 10, windowMs: 60 * 60 * 1000 }), inject: [PG_POOL] },
   ],
+  exports: [DashboardService, PlatformAdminGuard],
 })
 export class ActivityModule {}

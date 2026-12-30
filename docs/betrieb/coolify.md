@@ -37,7 +37,7 @@ keinem Geheimnis das Häkchen gesetzt ist. Werte nie in den Chat oder ins Repo.
 | `JWT_SECRET` | `openssl rand -hex 32` |
 | `APP_BASE_URL` | `https://app.pulsedeck.de` (die Anwendung; einzige Basis für Links in Mails, Sitemap, Kalender; die Website verlinkt und leitet alte Adressen hierhin weiter) |
 | `MAIL_TRANSPORT`, `MAIL_FROM`, `SMTP_*` | IONOS: `smtp`, `PulseDeck <mailer@pulsedeck.de>`, `SMTP_HOST=smtp.ionos.de`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER=mailer@pulsedeck.de`, `SMTP_PASSWORD` als Secret. Alternativ `resend` + `RESEND_API_KEY` |
-| `SECRETS_ENCRYPTION_KEY` | `openssl rand -base64 32`, **verloren = SMTP-Passwörter der Organisationen neu eingeben**; getrennt sichern |
+| `SECRETS_ENCRYPTION_KEY` | `openssl rand -base64 32`, **verloren = SMTP-Passwörter der Organisationen neu eingeben und zweiten Faktor des Admin-Kontos mit `--reset-2fa` neu einrichten**; getrennt sichern |
 
 **Optional:** `SITE_URL` (Adresse der Website, Standard `https://pulsedeck.de`; nur bei anderer Domain), `MISTRAL_API_KEY` (Chat und Wissensbasis, sonst 503), `VAPID_PUBLIC_KEY`/`VAPID_PRIVATE_KEY`/`VAPID_SUBJECT` (Push;
 `npx web-push generate-vapid-keys`), `CORS_ORIGINS` (native Apps), `MAINTENANCE_TOKEN`, `MAX_UPLOAD_MB`, `APP_TIMEZONE`,
@@ -138,5 +138,15 @@ docker exec -i "$P" psql -U pulsedeck_admin -d pulsedeck -f - < scripts/kpi-repo
 
 Im Skript stehen die Kürzel der internen Organisationen (Demo, „PulseDeck Piloten“), die nicht mitzählen (`\set intern`).
 
-**Plattform-Admin:** Das Konto braucht `auth_users.is_platform_admin = true` (einmalig per SQL setzen). Danach erscheint in der Seitenleiste
-das *Feedback-Board* (Meldungen, Themen nach Zahl der Organisationen, Herkunft und Pilot-Anfragen neuer Organisationen).
+**Admin-Bereich:** `https://app.pulsedeck.de/admin` (Mandanten, Support-Zugriff, Kennzahlen, *Feedback-Board*, Protokoll). Das Admin-Konto wird
+einmalig im Backend-Container angelegt; es gehört zu keiner Organisation:
+
+```bash
+docker exec "$B" node dist/platform-admin/create-admin.main.js --email admin@pulsedeck.de            # anlegen, gibt das Passwort einmalig aus
+docker exec "$B" node dist/platform-admin/create-admin.main.js --email admin@pulsedeck.de --reset    # Passwort neu setzen
+docker exec "$B" node dist/platform-admin/create-admin.main.js --email admin@pulsedeck.de --reset-2fa # Handy und Wiederherstellungscodes verloren
+```
+
+Ein eigenes Startpasswort geht über `docker exec -e PLATFORM_ADMIN_PASSWORD='…'`. E-Mail-Adresse und Passwort danach unter `/admin/konto` ändern.
+Bei der ersten Anmeldung wird die Authenticator-App eingerichtet (Pflicht); **gleich nach dem Anlegen erledigen**, denn bis dahin genügt das Passwort dafür.
+Die Adresse sollte ein echtes Postfach sein, sonst kommen Links zum Zurücksetzen des Passworts nicht an.

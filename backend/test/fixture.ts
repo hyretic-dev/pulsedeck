@@ -94,7 +94,7 @@ export async function erstelleFixture(dbName: string, konfiguration: Partial<App
   const app = pgApp.app;
 
   const tokens = new Map<string, string>();
-  for (const [, id] of konten) tokens.set(id, await pgApp.tokens.signAccessToken(id));
+  for (const [, id] of konten) tokens.set(id, await pgApp.tokens.signAccessToken(id, 0, true));
 
   return {
     app,
@@ -102,7 +102,7 @@ export async function erstelleFixture(dbName: string, konfiguration: Partial<App
     admin,
     ids,
     tokenFuer: async (userId) => {
-      if (!tokens.has(userId)) tokens.set(userId, await pgApp.tokens.signAccessToken(userId));
+      if (!tokens.has(userId)) tokens.set(userId, await pgApp.tokens.signAccessToken(userId, 0, true));
       return tokens.get(userId) as string;
     },
     api(methode, pfad, userId, body) {

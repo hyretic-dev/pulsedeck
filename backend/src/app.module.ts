@@ -16,6 +16,7 @@ import { MembersModule } from './members/members.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
 import { PushModule } from './push/push.module';
 import { OrganizationsModule } from './organizations/organizations.module';
+import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { PlatformModule } from './platform/platform.module';
 import { RealtimeModule } from './realtime/realtime.module';
 import { SeoModule } from './seo/seo.module';
@@ -26,6 +27,6 @@ import { WorkingGroupsModule } from './working-groups/working-groups.module';
 
 /** Wurzelmodul: Querschnitt, Authentifizierung, Mandantenkontext und die Fachmodule. */
 @Module({
-  imports: [PlatformModule, AuthModule, AccountModule, TenancyModule, OrganizationsModule, MembersModule, SkillsModule, WorkingGroupsModule, EventsModule, BookingsModule, FeedModule, WikiModule, ContactsModule, NewsletterModule, JobsModule, PushModule, FilesModule, KnowledgeModule, ChatModule, ActivityModule, CalendarModule, SeoModule, RealtimeModule],
+  imports: [PlatformModule, AuthModule, AccountModule, TenancyModule, OrganizationsModule, MembersModule, SkillsModule, WorkingGroupsModule, EventsModule, BookingsModule, FeedModule, WikiModule, ContactsModule, NewsletterModule, JobsModule, PushModule, FilesModule, KnowledgeModule, ChatModule, ActivityModule, CalendarModule, SeoModule, RealtimeModule, PlatformAdminModule],
 })
 export class AppModule {}

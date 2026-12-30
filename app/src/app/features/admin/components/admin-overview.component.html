@@ -1,0 +1,65 @@
+<h1 class="text-2xl font-bold mb-6">Übersicht</h1>
+@if (fehler()) { <p role="alert" class="text-red-500 mb-4">{{ fehler() }}</p> }
+
+<app-stat-tiles [kacheln]="kacheln()" />
+
+@if (kennzahlen(); as k) {
+<section class="mt-10">
+    <h2 class="text-lg font-bold">Kennzahlen je Mandant</h2>
+    <p class="text-sm text-[var(--color-text-muted)] mb-3">
+        Ohne Demo- und Piloten-Organisation. „–“ heißt: Der Mandant ist noch zu neu oder es gibt keine Daten.
+    </p>
+    <p-table [value]="k.tenants" [paginator]="k.tenants.length > 20" [rows]="20" [scrollable]="true">
+        <ng-template pTemplate="header">
+            <tr>
+                <th>Mandant</th>
+                <th>Aktivierung (14 Tage)</th>
+                <th>Personen mit Schicht (Monat)</th>
+                <th>Kernteam aktiv (Ziel 3 von 4 Wochen)</th>
+                <th>Mitglieder mit Konto (Ziel 40 %)</th>
+                <th>Angepinntes gelesen (Ziel 60 %)</th>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-m>
+            <tr>
+                <td><a [routerLink]="['/admin/mandanten', m.id]" class="font-medium hover:underline">{{ m.name }}</a>
+                    @if (m.archived) { <p-tag severity="secondary" icon="pi pi-box" value="archiviert" /> }</td>
+                <td>
+                    @if (m.activated === null) { <p-tag severity="secondary" icon="pi pi-clock" value="läuft noch" /> }
+                    @else if (m.activated) { <p-tag severity="success" icon="pi pi-check" value="aktiviert" /> }
+                    @else { <p-tag severity="warn" icon="pi pi-exclamation-triangle" value="nicht aktiviert" /> }
+                    @if (!m.activated && fehlt(m).length) { <div class="text-xs text-[var(--color-text-muted)] mt-1">Fehlt: {{ fehlt(m).join(', ') }}</div> }
+                </td>
+                <td class="tabular-nums">{{ m.shift_members_this_month }}</td>
+                <td class="tabular-nums">{{ m.active_weeks === null ? '–' : m.active_weeks + ' von 4' }}</td>
+                <td class="tabular-nums">{{ m.reach_percent === null ? '–' : m.reach_percent + ' %' }}</td>
+                <td class="tabular-nums">{{ m.pinned_read_percent === null ? '–' : m.pinned_read_percent + ' %' }}</td>
+            </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="6">Noch keine Mandanten.</td></tr></ng-template>
+    </p-table>
+</section>
+
+<section class="mt-10 max-w-3xl">
+    <h2 class="text-lg font-bold mb-3">Herkunft neuer Mandanten (6 Monate)</h2>
+    <p-table [value]="k.acquisition">
+        <ng-template pTemplate="header"><tr><th>Monat</th><th>Herkunft</th><th>Kennung</th><th>Mandanten</th></tr></ng-template>
+        <ng-template pTemplate="body" let-h>
+            <tr><td>{{ h.month }}</td><td>{{ herkunft(h.source) }}</td><td>{{ h.ref ?? '–' }}</td><td class="tabular-nums">{{ h.tenants }}</td></tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage"><tr><td colspan="4">Keine neuen Mandanten.</td></tr></ng-template>
+    </p-table>
+</section>
+
+@if (k.polls.length) {
+<section class="mt-10 max-w-3xl">
+    <h2 class="text-lg font-bold mb-3">Umfragen „Wie enttäuscht wärst du …“</h2>
+    <p-table [value]="k.polls">
+        <ng-template pTemplate="header"><tr><th>Umfrage</th><th>Antwort</th><th>Stimmen</th><th>Anteil</th></tr></ng-template>
+        <ng-template pTemplate="body" let-u>
+            <tr><td>{{ u.poll }}</td><td>{{ u.answer }}</td><td class="tabular-nums">{{ u.votes }}</td><td class="tabular-nums">{{ u.percent === null ? '–' : u.percent + ' %' }}</td></tr>
+        </ng-template>
+    </p-table>
+</section>
+}
+}

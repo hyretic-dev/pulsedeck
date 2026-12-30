@@ -37,7 +37,7 @@ export class SitemapController {
   @Header('Cache-Control', 'public, max-age=3600')
   async sitemap(): Promise<string> {
     const basis = this.config.appBaseUrl.replace(/\/+$/, '');
-    const { rows } = await this.pool.query<{ slug: string; updated_at: Date | null }>('SELECT slug, updated_at FROM organizations ORDER BY slug');
+    const { rows } = await this.pool.query<{ slug: string; updated_at: Date | null }>('SELECT slug, updated_at FROM organizations WHERE archived_at IS NULL ORDER BY slug');
     const eintrag = (pfad: string, haeufigkeit: string, prioritaet: string, geaendert?: string) =>
       `  <url>\n    <loc>${maskiere(basis + pfad)}</loc>\n${geaendert ? `    <lastmod>${geaendert}</lastmod>\n` : ''}    <changefreq>${haeufigkeit}</changefreq>\n    <priority>${prioritaet}</priority>\n  </url>\n`;
     return (

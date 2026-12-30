@@ -24,9 +24,14 @@ export interface AuthSession {
 }
 
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Plattformadministration: ohne Aktivität nach 12 Stunden abgemeldet, längere Passwörter. */
+const ADMIN_REFRESH_TTL_MS = 12 * 60 * 60 * 1000;
+export const ADMIN_PASSWORT_MIN = 12;
 const VERIFICATION_TTL_MS = LINK_VALIDITY_HOURS * 60 * 60 * 1000;
 const PURPOSE_EMAIL_VERIFICATION = 'email_verification';
 const PURPOSE_MAGIC_LINK = 'magic_link';
+/** Link, den ein Administrator selbst weitergibt: beweist nicht, dass das Postfach der angemeldeten Person gehört. */
+const PURPOSE_SHARE_LINK = 'share_link';
 const PURPOSE_PASSWORD_RESET = 'password_reset';
 
 type LinkTyp = 'verify' | 'magic' | 'reset';
@@ -68,20 +73,19 @@ export class AuthService {
   }
 
   async refreshSession(refreshToken: string): Promise<AuthSession> {
-    const userId = await this.refreshTokens.findUserIdByHash(this.hash(refreshToken));
-    if (!userId) {
+    // Rotation: Der alte Token ist mit diesem Aufruf verbraucht, auch bei gleichzeitigen Anfragen.
+    const sitzung = await this.refreshTokens.consume(this.hash(refreshToken));
+    if (!sitzung) {
       throw new AuthError('session_invalid', 'Sitzung ungültig oder abgelaufen', 401);
     }
-    const user = await this.users.findById(userId);
+    const user = await this.users.findById(sitzung.userId);
     if (!user) {
       throw new AuthError('session_invalid', 'Sitzung ungültig oder abgelaufen', 401);
     }
     if (user.isBlocked) {
       throw new AuthError('account_blocked', 'Dieses Konto ist gesperrt', 403);
     }
-    // Rotation: alten Token zuerst verbrauchen, dann neuen ausstellen.
-    await this.refreshTokens.deleteByHash(this.hash(refreshToken));
-    return this.issueSession(user.id);
+    return this.issueSession(user.id, sitzung.mfa);
   }
 
   async revokeSession(refreshToken: string): Promise<void> {
@@ -125,7 +129,13 @@ export class AuthService {
   }
 
   async consumeMagicLink(token: string): Promise<AuthSession> {
-    return this.consumeLoginToken(PURPOSE_MAGIC_LINK, token);
+    const userId = await this.verificationTokens.consume(PURPOSE_SHARE_LINK, this.hash(token));
+    if (!userId) return this.consumeLoginToken(PURPOSE_MAGIC_LINK, token);
+    // Weitergegebener Link: Anmeldung ohne Bestätigung der Adresse und ohne Verknüpfung mit weiteren Organisationen.
+    const user = await this.users.findById(userId);
+    if (!user || user.emailVerified) throw new AuthError('link_invalid', 'Link ungültig oder abgelaufen', 401);
+    if (user.isBlocked) throw new AuthError('account_blocked', 'Dieses Konto ist gesperrt', 403);
+    return this.issueSession(user.id);
   }
 
   async requestPasswordReset(email: string): Promise<void> {
@@ -140,7 +150,9 @@ export class AuthService {
 
   async resetPassword(token: string, newPassword: string): Promise<AuthSession> {
     const session = await this.consumeLoginToken(PURPOSE_PASSWORD_RESET, token);
+    await this.pruefeAdminPasswort(session.userId, newPassword);
     await this.users.updatePasswordHash(session.userId, this.hasher.hash(newPassword));
+    await this.entwerteLinks(session.userId);
     // Passwort-Reset macht alle bestehenden Sessions ungültig.
     await this.refreshTokens.deleteAllForUser(session.userId);
     return this.issueSession(session.userId);
@@ -149,7 +161,8 @@ export class AuthService {
   async changePassword(
     userId: string,
     oldPassword: string,
-    newPassword: string
+    newPassword: string,
+    mfa = false
   ): Promise<AuthSession> {
     const user = await this.users.findById(userId);
     // Gleiche Meldung für unbekannte Nutzer und falsches Passwort: keine Enumeration.
@@ -159,10 +172,12 @@ export class AuthService {
     if (user.isBlocked) {
       throw new AuthError('account_blocked', 'Dieses Konto ist gesperrt', 403);
     }
+    await this.pruefeAdminPasswort(userId, newPassword);
     await this.users.updatePasswordHash(userId, this.hasher.hash(newPassword));
+    await this.entwerteLinks(userId);
     // Passwort-Änderung macht alle bestehenden Sessions ungültig, nur die neue bleibt.
     await this.refreshTokens.deleteAllForUser(userId);
-    return this.issueSession(userId);
+    return this.issueSession(userId, mfa);
   }
 
   /**
@@ -199,8 +214,35 @@ export class AuthService {
       await this.sendLoginToken(user, PURPOSE_PASSWORD_RESET, this.mailer.sendPasswordResetEmail.bind(this.mailer));
       return { userId: user.id, mode: 'reset' };
     }
+    if (user) {
+      // Wer das Konto vorab registriert oder per Weitergabe-Link geöffnet hat, ist unbekannt: Nur die Einladung zählt noch.
+      await this.verwirfUnbestaetigtenZugang(user.id);
+      await this.verificationTokens.deleteForUser(user.id, PURPOSE_EMAIL_VERIFICATION);
+    }
     const eingeladen = await this.sendeEinladung(email, organizationName, user);
     return { userId: eingeladen.id, mode: 'invited' };
+  }
+
+  /** Konto zu einer Adresse, notfalls neu als eingeladenes Konto ohne Passwort. Verschickt nichts; einladen mit `ladeEin`. */
+  async stelleKontoSicher(email: string): Promise<{ userId: string; emailVerified: boolean }> {
+    const user = (await this.users.findByEmail(email)) ?? (await this.users.createInvited(email, this.hasher.hash(randomBytes(32).toString('base64'))));
+    if (user.isBlocked) throw new AuthError('account_blocked', 'Dieses Konto ist gesperrt', 403);
+    return { userId: user.id, emailVerified: user.emailVerified };
+  }
+
+  /**
+   * Neue Anmeldeadresse nach Prüfung des aktuellen Passworts. Offene Anmelde- und Reset-Links verfallen, weil sie noch im
+   * Postfach der alten Adresse liegen. Nur für die Plattformadministration freigegeben (keine Bestätigung der neuen Adresse).
+   */
+  async aendereEmail(userId: string, currentPassword: string, email: string): Promise<void> {
+    const user = await this.users.findById(userId);
+    if (!user || !this.hasher.verify(currentPassword, user.passwordHash)) {
+      throw new AuthError('invalid_current_password', 'Aktuelles Passwort ist falsch', 403);
+    }
+    if (!(await this.users.updateEmail(userId, email))) {
+      throw new AuthError('email_taken', 'Diese E-Mail-Adresse gehört bereits zu einem anderen Konto', 409);
+    }
+    await this.entwerteLinks(userId);
   }
 
   /**
@@ -208,6 +250,7 @@ export class AuthService {
    * generate-magic-link, 60 Minuten gültig). Nur für Mitglieder **ohne bestätigtes Konto**: Ein
    * Link für ein bestätigtes Konto wäre die Übernahme dieses Kontos samt aller Organisationen
    * (im Bestand für beliebige E-Mail-Adressen möglich). Bestätigte Konten melden sich selbst an.
+   * Der Link bestätigt die Adresse nicht; Zugang gibt es damit nur zur eigenen Organisation (pg.membership-repository.ts).
    */
   async erzeugeWeitergabeLink(email: string): Promise<{ link: string; userId: string; created: boolean; expiresInMinutes: number }> {
     const user = await this.users.findByEmail(email);
@@ -220,9 +263,9 @@ export class AuthService {
       );
     }
     const konto = user ?? (await this.users.createInvited(email, this.hasher.hash(randomBytes(32).toString('base64'))));
-    await this.verificationTokens.deleteForUser(konto.id, PURPOSE_MAGIC_LINK);
+    await this.verificationTokens.deleteForUser(konto.id, PURPOSE_SHARE_LINK);
     const token = randomBytes(32).toString('base64url');
-    await this.verificationTokens.save(konto.id, PURPOSE_MAGIC_LINK, this.hash(token), new Date(Date.now() + 60 * 60 * 1000));
+    await this.verificationTokens.save(konto.id, PURPOSE_SHARE_LINK, this.hash(token), new Date(Date.now() + 60 * 60 * 1000));
     return {
       link: this.callbackLink('magic', token),
       userId: konto.id,
@@ -242,6 +285,9 @@ export class AuthService {
   async setzeErstesPasswort(userId: string, newPassword: string): Promise<AuthSession> {
     const user = await this.users.findById(userId);
     if (!user || user.isBlocked) throw new AuthError('session_invalid', 'Sitzung ungültig oder abgelaufen', 401);
+    if (!user.emailVerified) {
+      throw new AuthError('email_not_verified', 'Bestätige zuerst deine E-Mail-Adresse: Melde dich ab und fordere auf der Anmeldeseite einen Anmelde-Link an.', 403);
+    }
     if (user.passwordSet !== false) {
       throw new AuthError('password_exists', 'Es ist bereits ein Passwort gesetzt. Bitte „Passwort ändern“ mit dem aktuellen Passwort verwenden.', 409);
     }
@@ -279,6 +325,7 @@ export class AuthService {
       throw new AuthError('account_blocked', 'Dieses Konto ist gesperrt', 403);
     }
     await this.users.markEmailVerified(userId);
+    await this.refreshTokens.deleteAllForUser(userId);
     await this.memberLinker?.linkByVerifiedEmail(user.id, user.email);
     return this.issueSession(userId);
   }
@@ -311,20 +358,57 @@ export class AuthService {
       throw new AuthError('account_blocked', 'Dieses Konto ist gesperrt', 403);
     }
     // Das Einlösen eines per Mail verschickten Links beweist Kontrolle über das Postfach.
+    // Ein Passwort oder eine Sitzung von vorher kann von jemand anderem stammen und gilt danach nicht mehr.
     if (!user.emailVerified) {
+      await this.verwirfUnbestaetigtenZugang(user.id);
       await this.users.markEmailVerified(user.id);
     }
     await this.memberLinker?.linkByVerifiedEmail(user.id, user.email);
     return this.issueSession(user.id);
   }
 
-  private async issueSession(userId: string): Promise<AuthSession> {
-    const accessToken = await this.tokens.signAccessToken(userId);
+  /** Passwort, Sitzungen und Weitergabe-Links eines noch unbestätigten Kontos. */
+  private async verwirfUnbestaetigtenZugang(userId: string): Promise<void> {
+    await this.users.discardPassword(userId, this.hasher.hash(randomBytes(32).toString('base64')));
+    await this.refreshTokens.deleteAllForUser(userId);
+    await this.verificationTokens.deleteForUser(userId, PURPOSE_SHARE_LINK);
+  }
+
+  private async entwerteLinks(userId: string): Promise<void> {
+    await this.verificationTokens.deleteForUser(userId, PURPOSE_MAGIC_LINK);
+    await this.verificationTokens.deleteForUser(userId, PURPOSE_PASSWORD_RESET);
+  }
+
+  private async pruefeAdminPasswort(userId: string, passwort: string): Promise<void> {
+    if (passwort.length < ADMIN_PASSWORT_MIN && (await this.users.findById(userId))?.isPlatformAdmin) {
+      throw new AuthError('password_too_short', `Das Passwort des Admin-Kontos braucht mindestens ${ADMIN_PASSWORT_MIN} Zeichen`, 400);
+    }
+  }
+
+  /** Prüft das aktuelle Passwort eines angemeldeten Kontos. */
+  async pruefePasswort(userId: string, passwort: string): Promise<{ email: string }> {
+    const user = await this.users.findById(userId);
+    if (!user || !this.hasher.verify(passwort, user.passwordHash)) {
+      throw new AuthError('invalid_current_password', 'Aktuelles Passwort ist falsch', 403);
+    }
+    return { email: user.email };
+  }
+
+  /** Neue Sitzung nach bestandenem zweiten Faktor (MfaService). */
+  stelleSitzungAus(userId: string, mfa: boolean): Promise<AuthSession> {
+    return this.issueSession(userId, mfa);
+  }
+
+  private async issueSession(userId: string, mfa = false): Promise<AuthSession> {
+    // Neu laden: Passwortwechsel und Bestätigung erhöhen die Token-Version.
+    const user = await this.users.findById(userId);
+    const accessToken = await this.tokens.signAccessToken(userId, user?.tokenVersion ?? 0, mfa);
     const refreshToken = randomBytes(32).toString('base64url');
     await this.refreshTokens.save(
       userId,
       this.hash(refreshToken),
-      new Date(Date.now() + REFRESH_TTL_MS)
+      new Date(Date.now() + (user?.isPlatformAdmin ? ADMIN_REFRESH_TTL_MS : REFRESH_TTL_MS)),
+      mfa
     );
     return { userId, accessToken, refreshToken };
   }

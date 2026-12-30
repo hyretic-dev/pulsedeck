@@ -154,7 +154,7 @@ export class NewsletterService {
       const beitraege = await this.beitraege(db, orgId);
       if (beitraege.length === 0) return { sent: false, message: 'Keine neuen Beiträge zum Versenden', items: 0, recipients: 0 };
       const { rows: empfaenger } = await db.query<{ email: string }>(
-        "SELECT DISTINCT ON (lower(email)) email FROM members WHERE organization_id = $1 AND status = 'Active' AND email IS NOT NULL AND email <> '' ORDER BY lower(email)",
+        "SELECT DISTINCT ON (lower(email)) email FROM members WHERE organization_id = $1 AND status = 'Active' AND NOT is_support AND email IS NOT NULL AND email <> '' ORDER BY lower(email)",
         [orgId]
       );
       if (empfaenger.length === 0) throw konflikt('no_recipients', 'Es gibt keine aktiven Mitglieder mit E-Mail-Adresse');
@@ -170,7 +170,7 @@ export class NewsletterService {
 
   /** Scheduler: versendet alle fälligen Newsletter. Jede Organisation läuft in eigener Transaktion mit Zeilensperre. */
   async faelligeVersenden(): Promise<number> {
-    const { rows } = await this.pool.query<{ organization_id: string }>("SELECT organization_id FROM newsletter_config WHERE active AND frequency IN ('weekly', 'monthly')");
+    const { rows } = await this.pool.query<{ organization_id: string }>("SELECT c.organization_id FROM newsletter_config c JOIN organizations o ON o.id = c.organization_id WHERE c.active AND c.frequency IN ('weekly', 'monthly') AND o.archived_at IS NULL");
     let versendet = 0;
     for (const { organization_id } of rows) {
       try {

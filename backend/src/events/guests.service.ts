@@ -64,7 +64,7 @@ export class GuestsService {
     if (begriff.length < 2) return [];
     const { rows } = await this.pool.query(
       `SELECT id, name, slug, logo_url FROM organizations
-        WHERE id <> $1 AND name ILIKE '%' || replace(replace(replace($2, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
+        WHERE id <> $1 AND archived_at IS NULL AND name ILIKE '%' || replace(replace(replace($2, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
         ORDER BY name ASC LIMIT 10`,
       [orgId, begriff]
     );
@@ -89,7 +89,7 @@ export class GuestsService {
       let gastName: string | null = eingabe.guest_org_name ?? null;
       if (istOrg) {
         const org = await db.query<{ name: string; owner_email: string | null }>(
-          `SELECT o.name, u.email AS owner_email FROM organizations o LEFT JOIN auth_users u ON u.id = o.owner_id WHERE o.id = $1`,
+          `SELECT o.name, u.email AS owner_email FROM organizations o LEFT JOIN auth_users u ON u.id = o.owner_id WHERE o.id = $1 AND o.archived_at IS NULL`,
           [eingabe.guest_organization_id]
         );
         if (!org.rows[0]) throw nichtGefunden('Organisation');
@@ -158,7 +158,7 @@ export class GuestsService {
               jsonb_build_object('id', h.id, 'name', h.name, 'logo_url', h.logo_url) AS host_organization
          FROM event_guest_organizations g
          JOIN events e ON e.id = g.event_id JOIN organizations h ON h.id = g.host_organization_id
-        WHERE g.guest_organization_id = $1 AND g.status = 'pending'
+        WHERE g.guest_organization_id = $1 AND g.status = 'pending' AND h.archived_at IS NULL
         ORDER BY g.invited_at DESC`,
       [orgId]
     );
@@ -186,7 +186,7 @@ export class GuestsService {
               jsonb_build_object('id', h.id, 'name', h.name, 'logo_url', h.logo_url) AS host_organization
          FROM event_guest_organizations g
          JOIN events e ON e.id = g.event_id JOIN organizations h ON h.id = g.host_organization_id
-        WHERE g.guest_organization_id = $1 AND g.status = 'accepted'
+        WHERE g.guest_organization_id = $1 AND g.status = 'accepted' AND h.archived_at IS NULL
         ORDER BY e.date ASC, e.start_time ASC`,
       [orgId]
     );

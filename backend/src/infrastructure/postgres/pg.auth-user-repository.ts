@@ -1,5 +1,6 @@
 import type { Pool } from 'pg';
 
+import { PG_FEHLER, istPgFehler } from '../../common/db';
 import type { AuthUser, AuthUserRepository } from '../../auth/auth-user.repository';
 
 interface AuthUserRow {
@@ -10,9 +11,10 @@ interface AuthUserRow {
   is_blocked: boolean;
   password_set: boolean;
   is_platform_admin: boolean;
+  token_version: number;
 }
 
-const SPALTEN = 'id, email::text AS email, password_hash, email_verified, is_blocked, password_set, is_platform_admin';
+const SPALTEN = 'id, email::text AS email, password_hash, email_verified, is_blocked, password_set, is_platform_admin, token_version';
 const SELECT = `SELECT ${SPALTEN} FROM auth_users`;
 
 function zuAuthUser(row: AuthUserRow): AuthUser {
@@ -24,6 +26,7 @@ function zuAuthUser(row: AuthUserRow): AuthUser {
     isBlocked: row.is_blocked,
     passwordSet: row.password_set,
     isPlatformAdmin: row.is_platform_admin,
+    tokenVersion: row.token_version,
   };
 }
 
@@ -58,15 +61,32 @@ export class PgAuthUserRepository implements AuthUserRepository {
 
   async markEmailVerified(id: string): Promise<void> {
     await this.pool.query(
-      'UPDATE auth_users SET email_verified = true, updated_at = now() WHERE id = $1',
+      'UPDATE auth_users SET email_verified = true, token_version = token_version + 1, updated_at = now() WHERE id = $1',
       [id]
     );
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     await this.pool.query(
-      'UPDATE auth_users SET password_hash = $2, password_set = true, updated_at = now() WHERE id = $1',
+      'UPDATE auth_users SET password_hash = $2, password_set = true, token_version = token_version + 1, updated_at = now() WHERE id = $1',
       [id, passwordHash]
     );
+  }
+
+  async discardPassword(id: string, unusablePasswordHash: string): Promise<void> {
+    await this.pool.query(
+      'UPDATE auth_users SET password_hash = $2, password_set = false, token_version = token_version + 1, updated_at = now() WHERE id = $1',
+      [id, unusablePasswordHash]
+    );
+  }
+
+  async updateEmail(id: string, email: string): Promise<boolean> {
+    try {
+      await this.pool.query('UPDATE auth_users SET email = $2, updated_at = now() WHERE id = $1', [id, email]);
+      return true;
+    } catch (fehler) {
+      if (istPgFehler(fehler, PG_FEHLER.EINDEUTIG)) return false;
+      throw fehler;
+    }
   }
 }

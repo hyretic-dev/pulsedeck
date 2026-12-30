@@ -95,7 +95,7 @@ describe('AuthService: Login-Sperre für unbestätigte E-Mail', () => {
     expect(session.userId).toBe(unbestaetigt.id);
   });
 
-  it('bestätigt die E-Mail beim Einlösen eines Magic-Links (Postfach-Nachweis)', async () => {
+  it('bestätigt die E-Mail beim Einlösen eines Magic-Links (Postfach-Nachweis) und verwirft das Passwort unbekannter Herkunft', async () => {
     await service.requestMagicLink('neu@example.org');
 
     await service.consumeMagicLink(tokenAus(verschickteLinks.magic[0]));
@@ -103,7 +103,7 @@ describe('AuthService: Login-Sperre für unbestätigte E-Mail', () => {
     expect((await users.findById(unbestaetigt.id))?.emailVerified).toBe(true);
     await expect(
       service.loginWithPassword('neu@example.org', 'sicheres-passwort')
-    ).resolves.toMatchObject({ userId: unbestaetigt.id });
+    ).rejects.toMatchObject({ code: 'invalid_credentials' });
   });
 
   it('bestätigt die E-Mail beim Einlösen eines Passwort-Reset-Links (Postfach-Nachweis)', async () => {

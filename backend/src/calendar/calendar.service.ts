@@ -36,7 +36,7 @@ export class CalendarService {
         `SELECT m.id, m.organization_id,
                 CASE WHEN o.owner_id = m.user_id OR COALESCE(r.is_system_admin, false) OR m.app_role = 'admin' THEN 3 WHEN m.app_role = 'committee' THEN 2 ELSE 1 END AS rang
            FROM members m JOIN organizations o ON o.id = m.organization_id LEFT JOIN organization_roles r ON r.id = m.role_id
-          WHERE m.calendar_token = $1`,
+          WHERE m.calendar_token = $1 AND o.archived_at IS NULL AND NOT m.is_support`,
         [optionen.token]
       );
       if (!rows[0]) throw apiFehler(401, 'invalid_calendar_token', 'Ungültiger Kalender-Token');
@@ -50,7 +50,7 @@ export class CalendarService {
       gruppen = ag.rows.map((g) => g.working_group_id);
     } else {
       if (!optionen.org) throw apiFehler(400, 'validation_failed', 'Organisation oder Token ist erforderlich');
-      const { rows } = await this.pool.query<{ id: string }>(`SELECT id FROM organizations WHERE ${UUID.test(optionen.org) ? 'id = $1::uuid' : 'slug = $1'}`, [optionen.org]);
+      const { rows } = await this.pool.query<{ id: string }>(`SELECT id FROM organizations WHERE ${UUID.test(optionen.org) ? 'id = $1::uuid' : 'slug = $1'} AND archived_at IS NULL`, [optionen.org]);
       if (!rows[0]) throw nichtGefunden('Organisation');
       orgId = rows[0].id;
     }

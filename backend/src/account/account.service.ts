@@ -1,6 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Pool } from 'pg';
 
+import { verboten } from '../common/http-error';
 import { PG_POOL } from '../infrastructure/postgres/pg.pool';
 
 type Zeile = Record<string, unknown>;
@@ -33,7 +34,9 @@ export class AccountService {
   async export(userId: string): Promise<Zeile> {
     const zeilen = async (sql: string, werte: unknown[]): Promise<Zeile[]> => (await this.pool.query<{ z: Zeile }>(sql, werte)).rows.map((r) => r.z);
 
-    const [account] = await zeilen("SELECT to_jsonb(u) - 'password_hash' AS z FROM auth_users u WHERE id = $1", [userId]);
+    const [account] = await zeilen("SELECT to_jsonb(u) - 'password_hash' - 'token_version' AS z FROM auth_users u WHERE id = $1", [userId]);
+    // Unbestätigt heißt: vielleicht über einen Weitergabe-Link geöffnet, also nicht nachweislich die Person selbst.
+    if (!account?.email_verified) throw verboten('Bestätige zuerst deine E-Mail-Adresse');
     const mitglieder = await zeilen(
       `SELECT jsonb_build_object('organization', jsonb_build_object('id', o.id, 'slug', o.slug, 'name', o.name),
                                  'member', to_jsonb(m) - 'connection_token' - 'calendar_token') AS z

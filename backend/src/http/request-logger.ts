@@ -1,26 +1,12 @@
 import { randomUUID } from 'node:crypto';
 
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Response } from 'express';
 
 import type { JsonLog } from '../common/json-log';
-import type { Membership } from '../tenancy/membership';
+import { type KontextRequest, routenTemplate } from './request-kontext';
 
 /** Gültiges Format einer vom Proxy übernommenen Request-ID (verhindert Log-Injection über den Header). */
 const REQUEST_ID = /^[A-Za-z0-9._-]{8,64}$/;
-
-export type RequestWithContext = Request & { requestId?: string; userId?: string; membership?: Membership };
-
-/**
- * Routen-Template der bedienten Route (z. B. `/api/v1/files/download/:token`) statt des rohen Pfads:
- * Pfad-Parameter können Zugangsdaten tragen (E20). Ohne zugeordnete Route `undefined`.
- */
-function routenTemplate(request: Request): string | undefined {
-  const route: unknown = request.route;
-  if (typeof route === 'object' && route !== null && 'path' in route && typeof route.path === 'string') {
-    return request.baseUrl + route.path;
-  }
-  return undefined;
-}
 
 /**
  * Vergibt je Anfrage eine Request-ID (übernimmt `X-Request-Id` des Proxys, wenn sie gültig ist),
@@ -34,7 +20,7 @@ function routenTemplate(request: Request): string | undefined {
  * Einlöse-Links, Kalender-Token und Passwörter dürfen nie in Logs landen (Gesamtauftrag §5, §10).
  */
 export function requestLogger(log: JsonLog) {
-  return (request: RequestWithContext, response: Response, next: NextFunction): void => {
+  return (request: KontextRequest, response: Response, next: NextFunction): void => {
     const eingehend = request.headers['x-request-id'];
     const requestId =
       typeof eingehend === 'string' && REQUEST_ID.test(eingehend) ? eingehend : randomUUID();

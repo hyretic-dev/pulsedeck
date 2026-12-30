@@ -36,7 +36,9 @@ describe('AuthService Registrierung und E-Mail-Verifikation', () => {
       create: vi.fn().mockResolvedValue(neuerNutzer),
       markEmailVerified: vi.fn().mockResolvedValue(undefined),
       createInvited: vi.fn(),
+      discardPassword: vi.fn(),
       updatePasswordHash: vi.fn(),
+      updateEmail: vi.fn().mockResolvedValue(true),
     } satisfies AuthUserRepository;
     mailer = {
       sendVerificationEmail: vi.fn().mockResolvedValue(undefined),

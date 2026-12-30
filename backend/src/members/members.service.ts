@@ -5,7 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { schreibeAudit } from '../common/audit';
 import { meldeAenderung } from '../common/changes';
 import { PG_FEHLER, inTransaction, istPgFehler } from '../common/db';
-import { konflikt, nichtGefunden, ungueltig } from '../common/http-error';
+import { konflikt, nichtGefunden, ungueltig, verboten } from '../common/http-error';
 import { PG_POOL } from '../infrastructure/postgres/pg.pool';
 import type { Membership } from '../tenancy/membership';
 import { isAdmin } from '../tenancy/permissions';
@@ -37,6 +37,9 @@ function auswahl<T extends string>(eingabe: Record<string, unknown>, erlaubt: re
   return erlaubt.filter((k) => eingabe[k] !== undefined).map((k) => [k, eingabe[k]]);
 }
 
+/** Den Support-Zugang verwaltet die Plattform; die Organisation kann ihn nur entfernen (beendet den Zugriff). */
+const supportGeschuetzt = () => konflikt('support_member', 'Der Support-Zugang lässt sich nicht bearbeiten, nur entfernen');
+
 @Injectable()
 export class MembersService {
   constructor(
@@ -66,7 +69,7 @@ export class MembersService {
     );
     if (!org.rows[0]) throw nichtGefunden('Organisation');
     if (org.rows[0].subscription_tier !== 'free') return;
-    const { rows } = await db.query<{ n: string }>('SELECT count(*) AS n FROM members WHERE organization_id = $1', [orgId]);
+    const { rows } = await db.query<{ n: string }>('SELECT count(*) AS n FROM members WHERE organization_id = $1 AND NOT is_support', [orgId]);
     if (Number(rows[0].n) + neu > org.rows[0].max_members) {
       throw konflikt('member_limit_reached', `Das Mitgliederlimit von ${org.rows[0].max_members} Mitgliedern ist erreicht`);
     }
@@ -122,10 +125,11 @@ export class MembersService {
     for (const e of eintraege) eindeutig.set(String(e.email).toLowerCase(), e);
 
     return inTransaction(this.pool, async (db) => {
-      const vorhandene = await db.query<{ id: string; email: string }>(
-        'SELECT id, email::text AS email FROM members WHERE organization_id = $1 AND email = ANY($2::citext[]) FOR UPDATE',
+      const vorhandene = await db.query<{ id: string; email: string; is_support: boolean }>(
+        'SELECT id, email::text AS email, is_support FROM members WHERE organization_id = $1 AND email = ANY($2::citext[]) FOR UPDATE',
         [orgId, [...eindeutig.keys()]]
       );
+      if (vorhandene.rows.some((r) => r.is_support)) throw supportGeschuetzt();
       const nachEmail = new Map(vorhandene.rows.map((r) => [r.email.toLowerCase(), r.id]));
       const neu = [...eindeutig.keys()].filter((e) => !nachEmail.has(e)).length;
       if (neu > 0) await this.pruefeKapazitaet(db, orgId, neu);
@@ -176,7 +180,7 @@ export class MembersService {
   private async anzahlAdmins(db: PoolClient, orgId: string, ausser: string[]): Promise<number> {
     const { rows } = await db.query<{ n: string }>(
       `SELECT count(*) AS n FROM members m JOIN organization_roles r ON r.id = m.role_id
-        WHERE m.organization_id = $1 AND NOT (m.id = ANY($2::uuid[])) AND (r.is_system_admin OR m.app_role = 'admin')`,
+        WHERE m.organization_id = $1 AND NOT m.is_support AND NOT (m.id = ANY($2::uuid[])) AND (r.is_system_admin OR m.app_role = 'admin')`,
       [orgId, ausser]
     );
     return Number(rows[0].n);
@@ -187,11 +191,11 @@ export class MembersService {
     const felder = auswahl(eingabe, BEARBEITBAR);
     try {
       return await inTransaction(this.pool, async (db) => {
-        const alt = await db.query<MitgliedsZeile & { owner_id: string | null; role_is_system_admin: boolean }>(
+        const alt = await db.query<MitgliedsZeile & { owner_id: string | null; role_is_system_admin: boolean; is_support: boolean }>(
           `SELECT m.id, m.organization_id, m.name, m.role, m.department, m.status, m.email::text AS email, m.join_date, m.avatar_url,
                   m.user_id, m.app_role, COALESCE(m.permissions, '{}') AS permissions, m.role_id, m.street, m.zip_code, m.city,
                   m.phone, m.birthday, m.custom_info, COALESCE(m.contact_channels, '{}') AS contact_channels, m.created_at, m.updated_at,
-                  o.owner_id, COALESCE(r.is_system_admin, false) AS role_is_system_admin
+                  o.owner_id, COALESCE(r.is_system_admin, false) AS role_is_system_admin, m.is_support
              FROM members m JOIN organizations o ON o.id = m.organization_id
              JOIN organization_roles r ON r.id = m.role_id
             WHERE m.id = $1 AND m.organization_id = $2 FOR UPDATE OF m`,
@@ -199,8 +203,9 @@ export class MembersService {
         );
         const vorher = alt.rows[0];
         if (!vorher) throw nichtGefunden('Mitglied');
+        if (vorher.is_support) throw supportGeschuetzt();
         if (felder.length === 0) {
-          const { owner_id: _o, role_is_system_admin: _r, ...ohneInterna } = vorher;
+          const { owner_id: _o, role_is_system_admin: _r, is_support: _s, ...ohneInterna } = vorher;
           return ohneInterna as MitgliedsZeile;
         }
 
@@ -231,7 +236,7 @@ export class MembersService {
             WHERE id = $1 AND organization_id = $2 RETURNING ${VOLL}`,
           [memberId, orgId, ...spalten.map((s) => (s === 'contact_channels' ? JSON.stringify(werte[s]) : werte[s]))]
         );
-        const { owner_id: _o, role_is_system_admin: _r, ...vorherOeffentlich } = vorher;
+        const { owner_id: _o, role_is_system_admin: _r, is_support: _s, ...vorherOeffentlich } = vorher;
         await schreibeAudit(db, { table: 'members', operation: 'UPDATE', recordId: memberId, oldData: vorherOeffentlich, newData: rows[0], performedBy: userId, organizationId: orgId });
         await meldeAenderung(db, { table: 'members', organizationId: orgId, operation: 'UPDATE', id: memberId });
         return rows[0];
@@ -283,7 +288,7 @@ export class MembersService {
       if ((await this.anzahlAdmins(db, orgId, ids)) === 0) {
         const betroffeneAdmins = await db.query(
           `SELECT 1 FROM members m JOIN organization_roles r ON r.id = m.role_id
-            WHERE m.id = ANY($1::uuid[]) AND (r.is_system_admin OR m.app_role = 'admin')`,
+            WHERE m.id = ANY($1::uuid[]) AND NOT m.is_support AND (r.is_system_admin OR m.app_role = 'admin')`,
           [ids]
         );
         if ((betroffeneAdmins.rowCount ?? 0) > 0) throw konflikt('last_admin', 'Die Organisation braucht mindestens einen Administrator');
@@ -296,7 +301,7 @@ export class MembersService {
       const konten = geloescht.rows.map((r) => r.user_id).filter((u): u is string => u !== null);
       if (konten.length > 0) {
         await db.query(
-          `DELETE FROM auth_users a WHERE a.id = ANY($1::uuid[])
+          `DELETE FROM auth_users a WHERE a.id = ANY($1::uuid[]) AND NOT a.is_platform_admin
              AND NOT EXISTS (SELECT 1 FROM members m WHERE m.user_id = a.id)
              AND NOT EXISTS (SELECT 1 FROM organizations o WHERE o.owner_id = a.id)`,
           [konten]
@@ -306,13 +311,14 @@ export class MembersService {
     });
   }
 
-  private async mitgliedMitOrg(orgId: string, memberId: string): Promise<{ id: string; email: string; user_id: string | null; organization_name: string }> {
+  private async mitgliedMitOrg(orgId: string, memberId: string): Promise<{ id: string; email: string; user_id: string | null; organization_name: string; is_admin: boolean }> {
     const { rows } = await this.pool.query(
-      `SELECT m.id, m.email::text AS email, m.user_id, o.name AS organization_name
-         FROM members m JOIN organizations o ON o.id = m.organization_id WHERE m.id = $1 AND m.organization_id = $2`,
+      `SELECT m.id, m.email::text AS email, m.user_id, o.name AS organization_name, m.is_support, (r.is_system_admin OR m.app_role = 'admin') AS is_admin
+         FROM members m JOIN organizations o ON o.id = m.organization_id JOIN organization_roles r ON r.id = m.role_id WHERE m.id = $1 AND m.organization_id = $2`,
       [memberId, orgId]
     );
     if (!rows[0]) throw nichtGefunden('Mitglied');
+    if (rows[0].is_support) throw supportGeschuetzt();
     return rows[0];
   }
 
@@ -347,8 +353,18 @@ export class MembersService {
   }
 
   /** Anmelde-Link zum Weitergeben (Ersatz von generate-magic-link); Einschränkung siehe AuthService. */
-  async weitergabeLink(userId: string, orgId: string, memberId: string): Promise<{ success: boolean; link: string; expiresIn: string; message: string }> {
+  async weitergabeLink(userId: string, orgId: string, memberId: string, aufrufer: Membership): Promise<{ success: boolean; link: string; expiresIn: string; message: string }> {
     const mitglied = await this.mitgliedMitOrg(orgId, memberId);
+    // Der Vorstand könnte sich sonst mit dem Link selbst als Administrator anmelden.
+    if (mitglied.is_admin && !isAdmin(aufrufer)) throw verboten('Links für Administratoren kann nur ein Administrator erzeugen');
+    // Mit dem Link meldet sich an, wer ihn hat: nie für Konten, die Besitzer sind oder zu weiteren Organisationen gehören.
+    const vergeben = await this.pool.query(
+      `SELECT 1 FROM auth_users a WHERE a.email = $1
+          AND (EXISTS (SELECT 1 FROM organizations o WHERE o.owner_id = a.id)
+            OR EXISTS (SELECT 1 FROM members m WHERE m.user_id = a.id AND m.organization_id <> $2))`,
+      [mitglied.email, orgId]
+    );
+    if (vergeben.rowCount) throw konflikt('account_exists', 'Für diese Adresse gibt es schon ein Konto. Bitte sende stattdessen eine Einladung per E-Mail.');
     const ergebnis = await this.auth.erzeugeWeitergabeLink(mitglied.email);
     await inTransaction(this.pool, async (db) => {
       await db.query(

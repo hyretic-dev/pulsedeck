@@ -16,9 +16,12 @@ import {
 } from '../src/auth/auth.tokens';
 import type { MailSender } from '../src/auth/mail.sender';
 import { BcryptPasswordHasher } from '../src/auth/password-hasher';
+import { TokenService } from '../src/auth/token.service';
+import { SecurityLog } from '../src/common/security-log';
 import { InMemoryRateLimiter } from './in-memory.rate-limiter';
 import { APP_CONFIG } from '../src/config/configuration';
 import { PG_POOL } from '../src/infrastructure/postgres/pg.pool';
+import type { Membership } from '../src/tenancy/membership';
 import { MEMBER_LINKER, MEMBERSHIP_REPOSITORY } from '../src/tenancy/tenancy.tokens';
 import {
   InMemoryAuthUserRepository,
@@ -40,6 +43,8 @@ export interface TestApp {
   ports: TestPorts;
   /** JSON-Zeilen des Zugriffslogs. */
   accessLog: string[];
+  /** JSON-Zeilen der Sicherheitsereignisse (SecurityLog). */
+  securityLog: string[];
 }
 
 const TEST_CONFIG = {
@@ -90,7 +95,18 @@ export async function buildTestApp(
   const loginLimiter = new InMemoryRateLimiter(TEST_CONFIG.rateLimits.login);
   const mailLimiter = new InMemoryRateLimiter(TEST_CONFIG.rateLimits.mail);
 
+  const securityLog: string[] = [];
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(SecurityLog)
+    .useValue(
+      new SecurityLog({
+        service: 'pulsedeck-backend',
+        env: 'development',
+        write: (zeile) => securityLog.push(zeile),
+        now: () => new Date(),
+        drossel: { max: 1_000, fensterMs: 60_000, maxQuellen: 10_000 },
+      })
+    )
     .overrideProvider(APP_CONFIG)
     .useValue(config)
     .overrideProvider(PG_POOL)
@@ -127,5 +143,54 @@ export async function buildTestApp(
   configureApp(app, { writeAccessLog: (zeile) => accessLog.push(zeile), corsOrigins: config.corsOrigins });
   setupOpenApi(app);
 
-  return { app, accessLog, ports: { users, refreshTokens, verificationTokens, mailer, loginLimiter, mailLimiter } };
+  return { app, accessLog, securityLog, ports: { users, refreshTokens, verificationTokens, mailer, loginLimiter, mailLimiter } };
+}
+
+/** Zugriffstoken, wie es der Login mit der Testkonfiguration ausstellt. */
+export function zugriffstoken(userId: string): Promise<string> {
+  return new TokenService(TEST_CONFIG.jwt).signAccessToken(userId);
+}
+
+/** Geprüfte Mitgliedschaft eines einfachen Mitglieds ohne Zusatzrechte in `orgId`. */
+export function mitgliedschaft(userId: string, orgId: string): Membership {
+  const zeitpunkt = new Date('2026-01-01T00:00:00Z');
+  return {
+    member: {
+      id: 'b1d2c3e4-0000-4000-8000-000000000001',
+      organization_id: orgId,
+      user_id: userId,
+      name: 'Test Mitglied',
+      role: null,
+      department: null,
+      status: 'Active',
+      email: 'mitglied@example.org',
+      join_date: '2026-01-01',
+      avatar_url: null,
+      app_role: 'member',
+      permissions: [],
+      role_id: 'b1d2c3e4-0000-4000-8000-000000000002',
+      street: null,
+      zip_code: null,
+      city: null,
+      phone: null,
+      birthday: null,
+      custom_info: null,
+      contact_channels: {},
+      calendar_token: null,
+      created_at: zeitpunkt,
+      updated_at: zeitpunkt,
+    },
+    orgRole: {
+      id: 'b1d2c3e4-0000-4000-8000-000000000002',
+      organization_id: orgId,
+      name: 'Mitglied',
+      description: null,
+      permissions: [],
+      is_system_admin: false,
+      is_default: true,
+      created_at: zeitpunkt,
+      updated_at: zeitpunkt,
+    },
+    isOwner: false,
+  };
 }

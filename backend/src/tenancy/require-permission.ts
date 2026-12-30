@@ -1,11 +1,13 @@
 import {
   CanActivate,
   ExecutionContext,
-  HttpException,
   Injectable,
   SetMetadata,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+
+import { SicherheitsAblehnung } from '../common/http-error';
+import type { SecurityReason } from '../common/security-log';
 
 import { hasPermission, isAdmin } from './permissions';
 import type { OrgRequest } from './org.guard';
@@ -33,15 +35,14 @@ export class PermissionGuard implements CanActivate {
     const adminNoetig = this.reflector.getAllAndOverride<boolean | undefined>(ADMIN_METADATA, ziele);
     const membership = context.switchToHttp().getRequest<OrgRequest>().membership;
 
-    if (!membership) {
-      throw new HttpException({ code: 'forbidden', message: 'Keine Berechtigung' }, 403);
-    }
-    if (adminNoetig && !isAdmin(membership)) {
-      throw new HttpException({ code: 'forbidden', message: 'Keine Berechtigung' }, 403);
-    }
-    if (schluessel && !hasPermission(membership, schluessel)) {
-      throw new HttpException({ code: 'forbidden', message: 'Keine Berechtigung' }, 403);
-    }
+    if (!membership) throw keineBerechtigung('missing_membership');
+    if (adminNoetig && !isAdmin(membership)) throw keineBerechtigung('missing_role');
+    if (schluessel && !hasPermission(membership, schluessel)) throw keineBerechtigung('missing_permission');
     return true;
   }
+}
+
+/** Nach außen immer `forbidden`; welche Voraussetzung fehlte, steht nur im Security-Log. */
+function keineBerechtigung(reason: SecurityReason): SicherheitsAblehnung {
+  return new SicherheitsAblehnung(403, { code: 'forbidden', message: 'Keine Berechtigung' }, { event: 'authz.denied', reason });
 }

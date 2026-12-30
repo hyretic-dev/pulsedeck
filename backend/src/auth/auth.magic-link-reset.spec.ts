@@ -39,7 +39,9 @@ describe('AuthService Magic-Link und Passwort-Reset', () => {
       create: vi.fn(),
       markEmailVerified: vi.fn(),
       createInvited: vi.fn(),
+      discardPassword: vi.fn(),
       updatePasswordHash: vi.fn().mockResolvedValue(undefined),
+      updateEmail: vi.fn().mockResolvedValue(true),
     } satisfies AuthUserRepository;
     mailer = {
       sendVerificationEmail: vi.fn(),

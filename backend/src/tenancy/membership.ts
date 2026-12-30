@@ -65,6 +65,8 @@ export interface Membership {
   orgRole: OrgRole;
   /** organizations.owner_id gehört diesem Konto. */
   isOwner: boolean;
+  /** Befristeter Zugang der Plattformadministration. */
+  isSupport?: boolean;
 }
 
 export interface MembershipRepository {

@@ -206,8 +206,8 @@ export class AuthCallbackComponent implements OnInit {
             else await this.auth.consumeMagicLink(token);
             await this.auth.whenReady();
 
-            // Eingeladene Konten haben noch kein Passwort: freiwillig anbieten
-            if (this.auth.account()?.hasPassword === false) {
+            // Eingeladene Konten haben noch kein Passwort: freiwillig anbieten. Weitergegebene Links bestätigen die Adresse nicht, dann geht es noch nicht.
+            if (this.auth.account()?.hasPassword === false && this.auth.account()?.emailVerified) {
                 this.processing.set(false);
                 this.passwordMode.set('invite');
                 this.showPasswordForm.set(true);

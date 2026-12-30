@@ -134,7 +134,7 @@ export class OrganizationService {
     /**
      * Convert string to URL-friendly slug
      */
-    private slugify(text: string): string {
+    slugify(text: string): string {
         return text
             .toLowerCase()
             .trim()

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import type { Pool } from 'pg';
 
+import { PlatformAdminAccountGuard } from '../activity/platform-admin.guard';
 import { APP_CONFIG } from '../config/configuration';
 import type { AppConfig } from '../config/configuration';
 import { PG_POOL } from '../infrastructure/postgres/pg.pool';
@@ -21,10 +22,13 @@ import {
   LOGIN_RATE_LIMITER,
   MAIL_RATE_LIMITER,
   MAIL_SENDER,
+  MFA_DAY_RATE_LIMITER,
   MIN_RESPONSE_MS,
   REFRESH_TOKEN_STORE,
   VERIFICATION_TOKEN_STORE,
 } from './auth.tokens';
+import { MfaController } from './mfa.controller';
+import { MfaService } from './mfa.service';
 import type { MailSender } from './mail.sender';
 import { BcryptPasswordHasher } from './password-hasher';
 import type { RefreshTokenStore } from './refresh-token.store';
@@ -34,9 +38,12 @@ import type { VerificationTokenStore } from './verification-token.store';
 /** Authentifizierung: Endpunkte, Sessions, Tokens, Rate-Limits. */
 @Module({
   imports: [AuthCoreModule, TenancyModule],
-  controllers: [AuthController],
+  controllers: [AuthController, MfaController],
   providers: [
     BcryptPasswordHasher,
+    MfaService,
+    PlatformAdminAccountGuard,
+    { provide: MFA_DAY_RATE_LIMITER, useFactory: (pool: Pool) => new PgRateLimiter(pool, { max: 20, windowMs: 24 * 60 * 60 * 1000 }), inject: [PG_POOL] },
     {
       provide: REFRESH_TOKEN_STORE,
       useFactory: (pool: Pool) => new PgRefreshTokenStore(pool),
@@ -96,6 +103,6 @@ import type { VerificationTokenStore } from './verification-token.store';
       ],
     },
   ],
-  exports: [AuthService],
+  exports: [AuthService, LOGIN_RATE_LIMITER],
 })
 export class AuthModule {}

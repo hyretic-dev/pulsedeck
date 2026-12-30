@@ -1,0 +1,67 @@
+<div class="flex flex-wrap items-center justify-between gap-3 mb-6">
+    <h1 class="text-2xl font-bold">Mandanten</h1>
+    <p-button label="Mandant anlegen" icon="pi pi-plus" severity="danger" (onClick)="oeffnen()" />
+</div>
+@if (fehler()) { <p role="alert" class="text-red-500 mb-4">{{ fehler() }}</p> }
+
+<div class="flex flex-wrap items-center gap-3 mb-4">
+<p-selectbutton [options]="ansichten()" optionLabel="label" optionValue="value" [allowEmpty]="false" [ngModel]="ansicht()" (ngModelChange)="ansicht.set($event)" ariaLabel="Aktive oder archivierte Mandanten" />
+<input pInputText type="search" class="w-full max-w-sm" placeholder="Name, Kürzel oder Besitzer suchen" aria-label="Mandanten suchen"
+    [ngModel]="suche()" (ngModelChange)="suche.set($event)" />
+</div>
+
+<p-table [value]="treffer()" [loading]="laedt()" [paginator]="treffer().length > 25" [rows]="25" [scrollable]="true" sortField="name" [sortOrder]="1">
+    <ng-template pTemplate="header">
+        <tr>
+            <th pSortableColumn="name">Mandant <p-sortIcon field="name" /></th>
+            <th>Besitzer</th>
+            <th pSortableColumn="member_count">Mitglieder <p-sortIcon field="member_count" /></th>
+            <th>Tarif</th>
+            <th pSortableColumn="last_seen_at">Zuletzt aktiv <p-sortIcon field="last_seen_at" /></th>
+            <th pSortableColumn="created_at">Angelegt <p-sortIcon field="created_at" /></th>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="body" let-m>
+        <tr>
+            <td>
+                <a [routerLink]="['/admin/mandanten', m.id]" class="font-medium hover:underline">{{ m.name }}</a>
+                <div class="text-xs text-[var(--color-text-muted)]">/{{ m.slug }}</div>
+                @if (m.pilot_requested) { <p-tag severity="info" icon="pi pi-flag" value="Pilot-Anfrage" /> }
+                @if (m.anonymized_at) { <p-tag severity="secondary" icon="pi pi-eye-slash" value="anonymisiert" /> }
+            </td>
+            <td>{{ m.anonymized_at ? '–' : (m.owner_email ?? '–') }}</td>
+            <td class="tabular-nums">{{ m.member_count }} <span class="text-xs text-[var(--color-text-muted)]">({{ m.linked_count }} verknüpft)</span></td>
+            <td>{{ tarifName(m) }}</td>
+            <td>{{ m.last_seen_at ? (m.last_seen_at | date: 'dd.MM.yyyy HH:mm') : '–' }}</td>
+            <td>{{ m.created_at | date: 'dd.MM.yyyy' }}</td>
+        </tr>
+    </ng-template>
+    <ng-template pTemplate="emptymessage"><tr><td colspan="6">Keine Mandanten gefunden.</td></tr></ng-template>
+</p-table>
+
+<p-dialog header="Mandant anlegen" [visible]="dialog()" (visibleChange)="dialog.set($event)" [modal]="true" [draggable]="false" [resizable]="false" [style]="{ width: '480px', maxWidth: '95vw' }">
+    <form [formGroup]="form" (ngSubmit)="anlegen()" class="space-y-4 pt-1">
+        <div>
+            <label for="neu-name" class="block text-sm font-medium mb-1">Name *</label>
+            <input pInputText id="neu-name" formControlName="name" class="w-full" (input)="nameGeaendert()" />
+        </div>
+        <div>
+            <label for="neu-slug" class="block text-sm font-medium mb-1">Kürzel in der Adresse *</label>
+            <input pInputText id="neu-slug" formControlName="slug" class="w-full" />
+        </div>
+        <div>
+            <label for="neu-email" class="block text-sm font-medium mb-1">E-Mail des Besitzers *</label>
+            <input pInputText id="neu-email" type="email" formControlName="owner_email" class="w-full" />
+            <p class="text-xs text-[var(--color-text-muted)] mt-1">Ohne bestätigtes Konto bekommt die Person eine Einladung per E-Mail.</p>
+        </div>
+        <div>
+            <label for="neu-besitzer" class="block text-sm font-medium mb-1">Name des Besitzers</label>
+            <input pInputText id="neu-besitzer" formControlName="owner_name" class="w-full" />
+        </div>
+        @if (formFehler()) { <p role="alert" class="text-sm text-red-500">{{ formFehler() }}</p> }
+        <div class="flex justify-end gap-2">
+            <p-button type="button" label="Abbrechen" severity="secondary" [text]="true" (onClick)="dialog.set(false)" />
+            <p-button type="submit" label="Anlegen" severity="danger" [loading]="speichert()" />
+        </div>
+    </form>
+</p-dialog>

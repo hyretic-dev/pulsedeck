@@ -40,7 +40,9 @@ describe('AuthService Session-Vertrag (JWT + Refresh-Rotation)', () => {
       create: vi.fn(),
       markEmailVerified: vi.fn(),
       createInvited: vi.fn(),
+      discardPassword: vi.fn(),
       updatePasswordHash: vi.fn(),
+      updateEmail: vi.fn().mockResolvedValue(true),
     } satisfies AuthUserRepository;
     refreshStore = new InMemoryRefreshTokenStore();
     service = new AuthService(

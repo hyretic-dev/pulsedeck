@@ -152,7 +152,7 @@ export class EventsService {
     const { rows } = await this.pool.query(
       `SELECT ${EVENT_SPALTEN}, jsonb_build_object('name', o.name, 'slug', o.slug, 'logo_url', o.logo_url) AS organization
          ${EVENT_FROM} JOIN organizations o ON o.id = e.organization_id
-        WHERE e.id = $1 AND 'public' = ANY(e.allowed_roles)`,
+        WHERE e.id = $1 AND 'public' = ANY(e.allowed_roles) AND o.archived_at IS NULL`,
       [eventId]
     );
     if (!rows[0]) throw nichtGefunden('Termin');

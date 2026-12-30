@@ -3,7 +3,8 @@ import { ValidationPipe } from '@nestjs/common';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
-import { JsonLog } from './common/json-log';
+import { JsonLog, SERVICE_NAME, stdoutZeile } from './common/json-log';
+import { SecurityLog } from './common/security-log';
 import { APP_CONFIG, type AppConfig } from './config/configuration';
 import { ErrorContractFilter } from './http/error-contract.filter';
 import { requestLogger } from './http/request-logger';
@@ -19,10 +20,10 @@ export interface ConfigureAppOptions {
 export function configureApp(app: INestApplication, options: ConfigureAppOptions = {}): void {
   const write =
     options.writeAccessLog ??
-    (process.env.NODE_ENV === 'test' ? undefined : (zeile: string) => process.stdout.write(`${zeile}\n`));
+    (process.env.NODE_ENV === 'test' ? undefined : stdoutZeile);
   if (write) {
     const { logEnv } = app.get<symbol, AppConfig>(APP_CONFIG, { strict: false });
-    app.use(requestLogger(new JsonLog({ service: 'pulsedeck-backend', env: logEnv, write, now: () => new Date() })));
+    app.use(requestLogger(new JsonLog({ service: SERVICE_NAME, env: logEnv, write, now: () => new Date() })));
   }
   if (options.corsOrigins?.length) {
     // Nur ausdrücklich genannte Ursprünge, Bearer statt Cookies (keine Credentials). Preflight beantwortet der Cors-Handler
@@ -41,7 +42,7 @@ export function configureApp(app: INestApplication, options: ConfigureAppOptions
   app.useGlobalPipes(
     new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
   );
-  app.useGlobalFilters(new ErrorContractFilter());
+  app.useGlobalFilters(new ErrorContractFilter(app.get(SecurityLog)));
   // Hinter dem Reverse Proxy (nginx) die Client-IP aus X-Forwarded-For entnehmen (Rate-Limit-Schlüssel).
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
 }

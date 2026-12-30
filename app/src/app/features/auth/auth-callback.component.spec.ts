@@ -5,7 +5,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../shared/services/auth.service';
 import { AuthCallbackComponent } from './auth-callback.component';
 
-function aufbauen(queryParams: Record<string, string>, konto: { hasPassword: boolean } = { hasPassword: true }) {
+function aufbauen(queryParams: Record<string, string>, konto: { hasPassword: boolean; emailVerified?: boolean } = { hasPassword: true }) {
     const auth = {
         verifyEmail: vi.fn().mockResolvedValue(undefined),
         consumeMagicLink: vi.fn().mockResolvedValue(undefined),
@@ -65,7 +65,7 @@ describe('AuthCallbackComponent', () => {
     });
 
     it('bietet eingeladenen Konten ohne Passwort ein freiwilliges Passwort an', async () => {
-        const { auth, komponente } = aufbauen({ type: 'magic', token: 't' }, { hasPassword: false });
+        const { auth, komponente } = aufbauen({ type: 'magic', token: 't' }, { hasPassword: false, emailVerified: true });
 
         await komponente.ngOnInit();
 

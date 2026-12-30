@@ -140,10 +140,10 @@
         }
 
         @if (auth.account()?.isPlatformAdmin) {
-        <a routerLink="feedback-board" routerLinkActive="border-amber-500"
+        <a routerLink="/admin"
             class="flex items-center justify-between px-3 py-2 bg-[var(--color-surface-overlay)] rounded-lg border border-[var(--color-border)] hover:border-amber-500 transition-colors cursor-pointer text-sm">
-            <span class="text-[var(--color-text-muted)]">Feedback-Board</span>
-            <i class="pi pi-inbox text-amber-500 text-sm"></i>
+            <span class="text-[var(--color-text-muted)]">Admin-Bereich</span>
+            <i class="pi pi-shield text-amber-500 text-sm"></i>
         </a>
         }
 

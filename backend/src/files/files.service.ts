@@ -213,7 +213,7 @@ export class FilesService {
 
   /** Öffentlich freigegebene Dateien (visibility `public`) ohne Anmeldung. */
   async oeffentlichOeffnen(fileId: string) {
-    const { rows } = await this.pool.query("SELECT id, name, mime_type, storage_path FROM files WHERE id = $1 AND visibility = 'public'", [fileId]);
+    const { rows } = await this.pool.query("SELECT f.id, f.name, f.mime_type, f.storage_path FROM files f JOIN organizations o ON o.id = f.organization_id WHERE f.id = $1 AND f.visibility = 'public' AND o.archived_at IS NULL", [fileId]);
     if (!rows[0]) throw nichtGefunden('Datei');
     return { datei: rows[0], ...(await this.speicher.get(rows[0].storage_path)) };
   }

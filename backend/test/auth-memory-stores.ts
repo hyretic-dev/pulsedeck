@@ -41,12 +41,25 @@ export class InMemoryAuthUserRepository implements AuthUserRepository {
 
   async markEmailVerified(id: string): Promise<void> {
     const user = this.nutzer.get(id);
-    if (user) this.nutzer.set(id, { ...user, emailVerified: true });
+    if (user) this.nutzer.set(id, { ...user, emailVerified: true, tokenVersion: (user.tokenVersion ?? 0) + 1 });
   }
 
   async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
     const user = this.nutzer.get(id);
-    if (user) this.nutzer.set(id, { ...user, passwordHash, passwordSet: true });
+    if (user) this.nutzer.set(id, { ...user, passwordHash, passwordSet: true, tokenVersion: (user.tokenVersion ?? 0) + 1 });
+  }
+
+  async discardPassword(id: string, passwordHash: string): Promise<void> {
+    const user = this.nutzer.get(id);
+    if (user) this.nutzer.set(id, { ...user, passwordHash, passwordSet: false, tokenVersion: (user.tokenVersion ?? 0) + 1 });
+  }
+
+  async updateEmail(id: string, email: string): Promise<boolean> {
+    const anderer = await this.findByEmail(email);
+    if (anderer && anderer.id !== id) return false;
+    const user = this.nutzer.get(id);
+    if (user) this.nutzer.set(id, { ...user, email });
+    return true;
   }
 
   /** Testhilfe: Nutzer direkt anlegen (z. B. für Guard-Tests mit gültigem JWT). */
@@ -71,8 +84,10 @@ export class InMemoryRefreshTokenStore implements RefreshTokenStore {
     this.eintraege.set(tokenHash, userId);
   }
 
-  async findUserIdByHash(tokenHash: string): Promise<string | null> {
-    return this.eintraege.get(tokenHash) ?? null;
+  async consume(tokenHash: string): Promise<{ userId: string; mfa: boolean } | null> {
+    const userId = this.eintraege.get(tokenHash);
+    this.eintraege.delete(tokenHash);
+    return userId ? { userId, mfa: false } : null;
   }
 
   async deleteByHash(tokenHash: string): Promise<void> {

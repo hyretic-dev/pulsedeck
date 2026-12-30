@@ -40,7 +40,7 @@ export class PublicBookingsService {
     const { rows } = await this.pool.query<OeffentlicherPlan>(
       `SELECT c.id, c.name, c.kind, c.address, c.state, c.window_start, c.window_end, c.public_view
          FROM booking_calendars c JOIN organizations o ON o.id = c.organization_id
-        WHERE o.slug = $1 AND c.public_view <> 'none'
+        WHERE o.slug = $1 AND o.archived_at IS NULL AND c.public_view <> 'none'
         ORDER BY c.sort_order, c.name`,
       [slug]
     );
@@ -50,7 +50,7 @@ export class PublicBookingsService {
   async buchungen(slug: string, calId: string, von: string, bis: string): Promise<OeffentlicheBuchung[]> {
     const { rows: ok } = await this.pool.query<{ id: string; organization_id: string }>(
       `SELECT c.id, c.organization_id FROM booking_calendars c JOIN organizations o ON o.id = c.organization_id
-        WHERE o.slug = $1 AND c.id = $2 AND c.public_view <> 'none'`,
+        WHERE o.slug = $1 AND o.archived_at IS NULL AND c.id = $2 AND c.public_view <> 'none'`,
       [slug, calId]
     );
     if (!ok[0]) throw nichtGefunden('Belegungsplan');

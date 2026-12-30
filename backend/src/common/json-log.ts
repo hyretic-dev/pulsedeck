@@ -6,6 +6,14 @@ export type LogOutcome = 'success' | 'denied' | 'failure';
 /** Längste User-Agent-Angabe im Log (Logging-Regel §2). */
 const USER_AGENT_MAX = 200;
 
+/** Eindeutiger App-Name im Feld `service`. */
+export const SERVICE_NAME = 'pulsedeck-backend';
+
+/** Senke der Produktion: eine Zeile auf stdout. */
+export const stdoutZeile = (zeile: string): void => {
+  process.stdout.write(`${zeile}\n`);
+};
+
 export interface JsonLogOptions {
   /** Eindeutiger App-Name, z. B. `pulsedeck-backend`. */
   service: string;
@@ -38,6 +46,8 @@ export interface LogFelder {
   durationMs?: number;
   /** Anzahl gedrosselter gleichartiger Ereignisse seit der letzten Zeile dieser Quelle. */
   suppressed?: number;
+  /** Klasse eines unbehandelten Fehlers (z. B. `TypeError`), nie seine Meldung: Die kann Nutzerdaten enthalten. */
+  errorClass?: string;
 }
 
 /** Zentraler JSON-Logger: eine Zeile je Ereignis mit `ts`, `level`, `service`, `env` vorneweg. */
@@ -64,6 +74,7 @@ export class JsonLog {
       userAgent: felder.userAgent?.slice(0, USER_AGENT_MAX),
       durationMs: felder.durationMs,
       suppressed: felder.suppressed,
+      errorClass: felder.errorClass,
     });
     try {
       this.optionen.write(zeile);
