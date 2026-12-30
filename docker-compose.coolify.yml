@@ -72,7 +72,7 @@ services:
       RATE_LIMIT_MAIL_MAX: ${RATE_LIMIT_MAIL_MAX:-3}
       RATE_LIMIT_MAIL_WINDOW_MINUTES: ${RATE_LIMIT_MAIL_WINDOW_MINUTES:-60}
       SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY:-}
-      # Erstes Konto für /admin: wird beim Start angelegt, solange es noch kein Admin-Konto gibt
+      # Konto für /admin: neue oder geänderte Werte übernimmt der nächste Start genau einmal
       PLATFORM_ADMIN_EMAIL: ${PLATFORM_ADMIN_EMAIL:-}
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-}
       JOBS_ENABLED: ${JOBS_ENABLED:-}

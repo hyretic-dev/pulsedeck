@@ -121,7 +121,7 @@ export const LEEREN: Record<string, string> = {
 };
 
 /** Hängen am Konto oder an der Plattform, nicht am Mandanten; Konten behandelt `pseudonymisiereKonten`. */
-export const NICHT_BETROFFEN = ['active_sessions', 'auth_mfa', 'auth_recovery_codes', 'auth_users', 'pgmigrations', 'rate_limits', 'refresh_tokens', 'scheduler_state', 'verification_tokens'];
+export const NICHT_BETROFFEN = ['active_sessions', 'auth_mfa', 'auth_recovery_codes', 'auth_users', 'pgmigrations', 'platform_admin_env', 'rate_limits', 'refresh_tokens', 'scheduler_state', 'verification_tokens'];
 
 /**
  * Ersetzt jedes Konto im Mandanten durch ein neues, gesperrtes Pseudonym-Konto. Auch wer noch in anderen Mandanten ist, wird so

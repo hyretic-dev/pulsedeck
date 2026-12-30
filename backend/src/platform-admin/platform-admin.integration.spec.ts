@@ -5,7 +5,7 @@ import request from 'supertest';
 import { BcryptPasswordHasher } from '../auth/password-hasher';
 import { SchedulerService } from '../jobs/scheduler.service';
 import { erstelleFixture, ids, type Fixture } from '../../test/fixture';
-import { legeAdminKontoAn, legeErstesAdminKontoAn } from './admin-account';
+import { legeAdminKontoAn, uebernehmeAdminAusUmgebung } from './admin-account';
 
 const P = '/api/v1/platform';
 const ADMIN = ids.dora; // Konto ohne Mitgliedschaft
@@ -238,30 +238,35 @@ describe('Admin-Bereich der Plattform', () => {
       }
     });
 
-    it('entsteht beim Start aus der Umgebung nur, solange es kein Admin-Konto gibt', async () => {
+    it('übernimmt Werte aus der Umgebung genau einmal, auch neben anderen Admin-Konten und für vorhandene Konten', async () => {
       const pool = new Pool({ connectionString: f.pgApp.config.databaseUrl, max: 2 });
       const start = { email: 'Start@Example.org', passwort: 'start-passwort-1' };
+      const uebernimm = (werte: typeof start) => uebernehmeAdminAusUmgebung(pool, werte);
       try {
-        // Adresse im Admin-Bereich geändert, Umgebung noch alt: kein zweites Konto, auch bei ungültigen Werten kein Fehler
-        expect(await legeErstesAdminKontoAn(pool, start)).toBeNull();
-        expect(await legeErstesAdminKontoAn(pool, { email: 'kaputt', passwort: 'x' })).toBeNull();
+        await expect(uebernimm({ ...start, passwort: 'kurz' })).rejects.toThrow('mindestens 12');
+
+        // zwei Instanzen starten gleichzeitig; ein anderes Admin-Konto gibt es schon
+        const ergebnisse = await Promise.all([uebernimm(start), uebernimm(start)]);
+        expect(ergebnisse.filter((e) => e.uebernommen)).toEqual([expect.objectContaining({ neu: true })]);
+        expect(ergebnisse.find((e) => e.uebernommen)).not.toMatchObject({ weitereAdmins: 0 });
+        const sitzung = await anmelden('start@example.org', start.passwort);
+        expect(sitzung.status).toBe(200);
+        expect((await request(f.app.getHttpServer()).get(`${P}/tenants`).set('Authorization', `Bearer ${sitzung.body.accessToken}`)).body.code).toBe('mfa_required');
+
+        // Adresse und Passwort in der Oberfläche geändert: Der nächste Start mit alten Werten ändert nichts und legt nichts an
+        await sql("UPDATE auth_users SET email = 'neu@example.org', password_hash = $1 WHERE email = 'start@example.org'", [new BcryptPasswordHasher().hash('selbst-geaendert')]);
+        expect(await uebernimm(start)).toEqual({ uebernommen: false });
         expect((await sql("SELECT 1 FROM auth_users WHERE email = 'start@example.org'")).rowCount).toBe(0);
+        expect((await anmelden('neu@example.org', 'selbst-geaendert')).status).toBe(200);
 
-        const { rows: admins } = await sql('UPDATE auth_users SET is_platform_admin = false WHERE is_platform_admin RETURNING id');
-        try {
-          await expect(legeErstesAdminKontoAn(pool, { ...start, passwort: 'kurz' })).rejects.toThrow('mindestens 12');
-          await expect(legeErstesAdminKontoAn(pool, { ...start, email: 'anna@example.org' })).rejects.toThrow('normales Konto');
-          expect((await sql("SELECT is_platform_admin FROM auth_users WHERE email = 'anna@example.org'")).rows[0].is_platform_admin).toBe(false);
-
-          // zwei Instanzen starten gleichzeitig
-          const ergebnisse = await Promise.all([legeErstesAdminKontoAn(pool, start), legeErstesAdminKontoAn(pool, start)]);
-          expect(ergebnisse.filter(Boolean)).toHaveLength(1);
-          const sitzung = await anmelden('start@example.org', start.passwort);
-          expect(sitzung.status).toBe(200);
-          expect((await request(f.app.getHttpServer()).get(`${P}/tenants`).set('Authorization', `Bearer ${sitzung.body.accessToken}`)).body.code).toBe('mfa_required');
-        } finally {
-          await sql('UPDATE auth_users SET is_platform_admin = true WHERE id = ANY($1::uuid[])', [admins.map((a: { id: string }) => a.id)]);
-        }
+        // Korrektur in der Umgebung wirkt, auch nach zu vielen Fehlversuchen und für ein gewöhnliches Konto
+        const versuche = async () => (await sql("SELECT 1 FROM rate_limits WHERE key LIKE 'login:paul@example.org:%'")).rowCount;
+        await anmelden('paul@example.org', 'falsch-falsch');
+        expect(await versuche()).toBe(1);
+        expect(await uebernimm({ email: 'paul@example.org', passwort: 'korrigiert-2026' })).toMatchObject({ uebernommen: true, neu: false });
+        expect(await versuche()).toBe(0);
+        expect((await anmelden('paul@example.org', 'korrigiert-2026')).status).toBe(200);
+        expect((await sql('SELECT fingerprint FROM platform_admin_env')).rows).toEqual([{ fingerprint: expect.stringMatching(/^\$2/) }]);
       } finally {
         await pool.end();
       }

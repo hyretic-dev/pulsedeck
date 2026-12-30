@@ -43,7 +43,7 @@ keinem Geheimnis das Häkchen gesetzt ist. Werte nie in den Chat oder ins Repo.
 
 | Variable | Wert |
 |---|---|
-| `PLATFORM_ADMIN_EMAIL` | echtes Postfach, noch nicht als normales Konto registriert |
+| `PLATFORM_ADMIN_EMAIL` | echtes Postfach; ein vorhandenes Konto mit dieser Adresse wird zum Admin-Konto |
 | `PLATFORM_ADMIN_PASSWORD` | Startpasswort, mindestens 12 Zeichen: `openssl rand -hex 16` |
 
 Ablauf und was danach zu tun ist: Abschnitt „Admin-Bereich“ unten.
@@ -148,10 +148,11 @@ docker exec -i "$P" psql -U pulsedeck_admin -d pulsedeck -f - < scripts/kpi-repo
 Im Skript stehen die Kürzel der internen Organisationen (Demo, „PulseDeck Piloten“), die nicht mitzählen (`\set intern`).
 
 **Admin-Bereich:** `https://app.pulsedeck.de/admin` (Mandanten, Support-Zugriff, Kennzahlen, *Feedback-Board*, Protokoll). Das Admin-Konto
-gehört zu keiner Organisation. Der Backend-Start legt es aus `PLATFORM_ADMIN_EMAIL` und `PLATFORM_ADMIN_PASSWORD` an, solange es noch kein
-Admin-Konto gibt; danach sind beide Variablen wirkungslos, ein Deployment setzt also nichts zurück.
+gehört am besten zu keiner Organisation. Der Backend-Start übernimmt `PLATFORM_ADMIN_EMAIL` und `PLATFORM_ADMIN_PASSWORD` **einmal je Wertepaar**:
+Das Konto wird angelegt oder, falls es die Adresse schon gibt, zum Admin-Konto mit diesem Passwort. Unveränderte Werte bewirken bei weiteren
+Deployments nichts. Zugang verloren? Neues Passwort in Coolify eintragen und deployen (der zweite Faktor bleibt).
 
-1. Variablen setzen, *Deploy*. Im Backend-Log steht „Admin-Konto aus PLATFORM_ADMIN_EMAIL angelegt“, sonst der Grund (die Anwendung startet trotzdem).
+1. Variablen setzen, *Deploy*. Im Backend-Log steht „Admin-Konto aus PLATFORM_ADMIN_EMAIL angelegt“ oder „übernommen“, sonst der Grund (die Anwendung startet trotzdem).
 2. **Sofort** unter `/admin` anmelden und die Authenticator-App einrichten (Pflicht); bis dahin genügt das Passwort dafür.
 3. Passwort unter `/admin/konto` ändern und `PLATFORM_ADMIN_PASSWORD` in Coolify löschen.
 

@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 
 import type { Pool, PoolClient } from 'pg';
 
@@ -31,27 +31,43 @@ function pruefeEingabe(eingabe: string, passwort: string): string {
   return email;
 }
 
-async function fuegeAdminEin(db: PoolClient, email: string, hash: string): Promise<string> {
-  const { rows } = await db.query<{ id: string }>('INSERT INTO auth_users (email, password_hash, email_verified, is_platform_admin) VALUES ($1, $2, true, true) RETURNING id', [email, hash]);
-  return rows[0].id;
+/** Legt das Admin-Konto an oder macht ein vorhandenes dazu: Passwort neu, alle Sitzungen, offenen Links und Anmeldesperren weg. Der zweite Faktor bleibt. */
+async function setzeAdmin(db: PoolClient, email: string, hash: string): Promise<{ id: string; neu: boolean }> {
+  const vorhanden = await db.query<{ id: string }>('SELECT id FROM auth_users WHERE email = $1 FOR UPDATE', [email]);
+  let id = vorhanden.rows[0]?.id;
+  const neu = !id;
+  if (neu) {
+    id = (await db.query<{ id: string }>('INSERT INTO auth_users (email, password_hash, email_verified, is_platform_admin) VALUES ($1, $2, true, true) RETURNING id', [email, hash])).rows[0].id;
+  } else {
+    await db.query('UPDATE auth_users SET password_hash = $2, password_set = true, email_verified = true, is_blocked = false, is_platform_admin = true, token_version = token_version + 1, updated_at = now() WHERE id = $1', [id, hash]);
+    await db.query('DELETE FROM refresh_tokens WHERE user_id = $1', [id]);
+    await db.query('DELETE FROM verification_tokens WHERE user_id = $1', [id]);
+  }
+  await db.query('DELETE FROM rate_limits WHERE starts_with(key, $1)', [`login:${email}:`]);
+  return { id, neu };
 }
 
+export type UmgebungsErgebnis = { uebernommen: false } | { uebernommen: true; userId: string; neu: boolean; weitereAdmins: number };
+
 /**
- * Erstes Admin-Konto aus der Umgebung (PLATFORM_ADMIN_EMAIL, PLATFORM_ADMIN_PASSWORD), läuft bei jedem Start. Gibt es schon irgendein
- * Admin-Konto, passiert nichts: Sonst setzte ein Deployment geänderte Zugangsdaten zurück oder legte nach einer Adressänderung ein
- * zweites Konto mit dem Startpasswort an. Ein normales Konto mit dieser Adresse wird nie übernommen.
- * Liefert die ID des neuen Kontos oder null.
+ * Admin-Konto aus der Umgebung (PLATFORM_ADMIN_EMAIL, PLATFORM_ADMIN_PASSWORD), läuft bei jedem Start. Neue oder geänderte Werte gelten
+ * genau einmal, auch für ein vorhandenes Konto mit dieser Adresse (wie `--reset`); wer die Umgebung setzen kann, hat ohnehin vollen
+ * Zugriff. Unveränderte Werte bewirken nichts: Ein Deployment setzt in der Oberfläche geänderte Zugangsdaten nicht zurück.
  */
-export async function legeErstesAdminKontoAn(pool: Pool, eingabe: { email: string; passwort: string }): Promise<string | null> {
+export async function uebernehmeAdminAusUmgebung(pool: Pool, eingabe: { email: string; passwort: string }): Promise<UmgebungsErgebnis> {
+  const email = pruefeEingabe(eingabe.email, eingabe.passwort);
+  // Vorab-Hash, weil bcrypt nur 72 Bytes berücksichtigt
+  const werte = createHash('sha256').update(`${email}\n${eingabe.passwort}`).digest('hex');
+  const hasher = new BcryptPasswordHasher();
   return inTransaction(pool, async (db) => {
     // mehrere Instanzen können gleichzeitig starten
-    await db.query("SELECT pg_advisory_xact_lock(hashtext('platform_admin_initial'))");
-    if ((await db.query('SELECT 1 FROM auth_users WHERE is_platform_admin LIMIT 1')).rowCount) return null;
-    const email = pruefeEingabe(eingabe.email, eingabe.passwort);
-    if ((await db.query('SELECT 1 FROM auth_users WHERE email = $1', [email])).rowCount) {
-      throw new Error('Unter PLATFORM_ADMIN_EMAIL gibt es schon ein normales Konto. Andere Adresse setzen oder es mit create-admin.main.js --email … --reset zum Admin-Konto machen');
-    }
-    return fuegeAdminEin(db, email, new BcryptPasswordHasher().hash(eingabe.passwort));
+    await db.query("SELECT pg_advisory_xact_lock(hashtext('platform_admin_env'))");
+    const { rows } = await db.query<{ fingerprint: string }>('SELECT fingerprint FROM platform_admin_env');
+    if (rows[0] && hasher.verify(werte, rows[0].fingerprint)) return { uebernommen: false };
+    const { id, neu } = await setzeAdmin(db, email, hasher.hash(eingabe.passwort));
+    await db.query('INSERT INTO platform_admin_env (fingerprint) VALUES ($1) ON CONFLICT (id) DO UPDATE SET fingerprint = EXCLUDED.fingerprint, applied_at = now()', [hasher.hash(werte)]);
+    const weitere = await db.query<{ n: number }>('SELECT count(*)::int AS n FROM auth_users WHERE is_platform_admin AND id <> $1', [id]);
+    return { uebernommen: true, userId: id, neu, weitereAdmins: weitere.rows[0].n };
   });
 }
 
@@ -62,16 +78,10 @@ export async function legeAdminKontoAn(pool: Pool, eingabe: AdminKontoEingabe): 
   const hash = new BcryptPasswordHasher().hash(passwort);
 
   return inTransaction(pool, async (db) => {
-    const vorhanden = await db.query<{ id: string }>('SELECT id FROM auth_users WHERE email = $1 FOR UPDATE', [email]);
-    const id = vorhanden.rows[0]?.id;
-    if (!id) {
-      await fuegeAdminEin(db, email, hash);
-      return { email, passwort, neu: true };
+    if (!eingabe.zuruecksetzen && (await db.query('SELECT 1 FROM auth_users WHERE email = $1', [email])).rowCount) {
+      throw new Error(`Das Konto ${email} existiert bereits. Mit --reset wird sein Passwort neu gesetzt und es wird Plattformadministrator.`);
     }
-    if (!eingabe.zuruecksetzen) throw new Error(`Das Konto ${email} existiert bereits. Mit --reset wird sein Passwort neu gesetzt und es wird Plattformadministrator.`);
-    await db.query('UPDATE auth_users SET password_hash = $2, password_set = true, email_verified = true, is_blocked = false, is_platform_admin = true, token_version = token_version + 1, updated_at = now() WHERE id = $1', [id, hash]);
-    await db.query('DELETE FROM refresh_tokens WHERE user_id = $1', [id]);
-    await db.query('DELETE FROM verification_tokens WHERE user_id = $1', [id]);
-    return { email, passwort, neu: false };
+    const { neu } = await setzeAdmin(db, email, hash);
+    return { email, passwort, neu };
   });
 }

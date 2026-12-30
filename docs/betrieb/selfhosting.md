@@ -100,7 +100,7 @@ Alle Werte stehen in `.env.example` (nie Secrets einchecken). Ergänzend zu den 
 | Bereich | Variablen | Hinweis |
 |---|---|---|
 | Geheimnisse | `SECRETS_ENCRYPTION_KEY` (32 Bytes Base64/Hex) | In der Produktion Pflicht. Verschlüsselt das SMTP-Passwort je Organisation und den zweiten Faktor des Admin-Kontos (ohne Schlüssel kein Admin-Bereich); Schlüssel verloren = Passwörter neu eingeben, Faktor mit `--reset-2fa` neu einrichten |
-| Admin-Bereich | `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` (mindestens 12 Zeichen) | Erstes Konto für `/admin`, beim Start angelegt, solange es noch kein Admin-Konto gibt; danach ohne Wirkung. Sofort anmelden, zweiten Faktor einrichten, Passwort ändern, Variable löschen (`coolify.md`, Abschnitt Admin-Bereich) |
+| Admin-Bereich | `PLATFORM_ADMIN_EMAIL`, `PLATFORM_ADMIN_PASSWORD` (mindestens 12 Zeichen) | Konto für `/admin`. Neue oder geänderte Werte übernimmt der nächste Start genau einmal, auch für ein vorhandenes Konto. Sofort anmelden, zweiten Faktor einrichten, Passwort ändern, Variable löschen (`coolify.md`, Abschnitt Admin-Bereich) |
 | Hintergrundarbeit | `JOBS_ENABLED`, `JOBS_TICK_SECONDS`, `APP_TIMEZONE` | Mail-Outbox, Push, Newsletter-Zeitplan, Wissensaufträge, Wartung laufen im Backend-Prozess; bei mehreren Instanzen auf allen `true` (Claims über `scheduler_state`) |
 | Newsletter/SMTP je Organisation | `SMTP_ALLOW_PRIVATE_HOSTS` | Standard `false`: Ziele in privaten Netzen werden abgelehnt (SSRF-Schutz) |
 | Web-Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Leer = Push aus. Schlüssel erzeugen: `npx web-push generate-vapid-keys`; neue Schlüssel = Geräte melden sich neu an |
